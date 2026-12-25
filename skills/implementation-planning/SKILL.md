@@ -41,7 +41,7 @@ description: >
 プロジェクトに過去の問題の記録（tips 文書・troubleshooting・skill 群・過去の postmortem）があれば、必ず確認する：
 
 ```bash
-grep -ri "<関連キーワード>" docs/tips/ .claude/skills/ 2>/dev/null
+find -L docs/tips .claude/skills -name '*.md' -exec grep -il "<関連キーワード>" {} + 2>/dev/null
 ```
 
 premortem で挙げたリスクのうち、**設計で回避できるものは計画に反映し、回避できないものは最初に検証する**（リスクの高いものから着手する — 最後に発覚すると手戻りが最も大きくなるため）。

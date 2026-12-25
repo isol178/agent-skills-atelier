@@ -77,13 +77,13 @@ description: |
 全レベルを比較する：
 
 ```bash
-python scripts/estimate.py <ファイルパス> --all-levels
+uv run --no-project <skill-dir>/scripts/estimate.py <ファイルパス> --all-levels
 ```
 
 候補レベルが絞れたら詳細見積もりを実行する：
 
 ```bash
-python scripts/estimate.py <ファイルパス> --level <N>
+uv run --no-project <skill-dir>/scripts/estimate.py <ファイルパス> --level <N>
 ```
 
 ### Step 4: 見積もり結果の解釈とユーザー確認
@@ -116,7 +116,7 @@ estimate.py の出力を読み取り、ユーザーに要約して伝える。
 ### Step 5: split 実行
 
 ```bash
-python scripts/split.py <ファイルパス> --level <N>
+uv run --no-project <skill-dir>/scripts/split.py <ファイルパス> --level <N>
 ```
 
 ### Step 6: 分割後の確認
@@ -138,7 +138,7 @@ split 完了後、ユーザーに伝える：
 ### Step 2: merge 実行
 
 ```bash
-python scripts/merge.py <ディレクトリパス>
+uv run --no-project <skill-dir>/scripts/merge.py <ディレクトリパス>
 ```
 
 ### Step 3: 結果確認

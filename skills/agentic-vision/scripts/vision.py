@@ -25,14 +25,14 @@
   list      これまでに作った画像の一覧
 
 例:
-  python vision.py init photo.jpg
-  python vision.py grid --rows 8 --cols 8
-  python vision.py crop 0.70 0.85 1.0 1.0
-  python vision.py upscale --box 0.06,0.84,0.15,0.94
-  python vision.py upscale --box 0.06,0.84,0.15,0.94 --method edsr
-  python vision.py tile --rows 3 --cols 3
-  python vision.py adjust --box 0.1,0.2,0.5,0.6 --rotate 90 --autocontrast --sharpen
-  python vision.py annotate --points "0.12,0.30;0.18,0.33" --view 0,0.2,0.5,0.6
+  uv run vision.py init photo.jpg
+  uv run vision.py grid --rows 8 --cols 8
+  uv run vision.py crop 0.70 0.85 1.0 1.0
+  uv run vision.py upscale --box 0.06,0.84,0.15,0.94
+  uv run vision.py upscale --box 0.06,0.84,0.15,0.94 --method edsr
+  uv run vision.py tile --rows 3 --cols 3
+  uv run vision.py adjust --box 0.1,0.2,0.5,0.6 --rotate 90 --autocontrast --sharpen
+  uv run vision.py annotate --points "0.12,0.30;0.18,0.33" --view 0,0.2,0.5,0.6
 """
 
 from __future__ import annotations

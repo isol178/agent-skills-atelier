@@ -54,14 +54,14 @@ git remote -v 2>/dev/null | head -3
 az extension add --name azure-devops
 ```
 
-remote が `dev.azure.com` でも `visualstudio.com` でも `*.azure.com`（社内ホスト）でもない場合、Azure DevOps ではないので、ユーザーに状況を確認する。
+remote が `dev.azure.com` でも `visualstudio.com` でもない場合は、社内の Azure DevOps Server か、別のサービスである。URL に `/_git/` が含まれていれば Server の可能性が高いので、`references/azure-devops-server.md` を読む。判断できなければユーザーに確認する。
 
 ### 3. 認証方式の判定
 
 優先順位：
 
-1. **`AZURE_DEVOPS_EXT_PAT` 環境変数**が設定されていれば、それを使う（CI/CD や社内環境で一般的）
-2. **`az login` 済み**なら、それを使う（Azure DevOps Services 環境で一般的）
+1. **`az login` か `az devops login` でログイン済み**なら、そのログイン情報が使われる。環境変数 `AZURE_DEVOPS_EXT_PAT` を設定していても使われない
+2. **どちらでもログインしていなければ**、環境変数 `AZURE_DEVOPS_EXT_PAT` が使われる（CI/CD で一般的）
 3. どちらもなければ、ユーザーに PAT の設定方法を案内する：
 
    ```bash
@@ -109,7 +109,7 @@ az devops configure --defaults \
 
 ### ステップ B. コマンドを構築する
 
-references から該当パターンを参照しつつ、コマンドを組み立てる。実行前に **ユーザーに見せて確認**する。特に以下は明示すること：
+references から該当パターンを参照しつつ、コマンドを組み立てる。一覧や詳細の取得など、読み取りだけのコマンドはそのまま実行する。PR の作成・更新、コメントの投稿、レビュアーや Work Item の変更、投票は、他の人に通知されたり共有の記録に残ったりするため、実行前に **ユーザーに見せて確認**する。特に以下は明示すること：
 
 - 作成する PR のタイトル・説明・ソース/ターゲットブランチ
 - コメントの内容と投稿先（ファイル位置または一般スレッド）
@@ -133,8 +133,8 @@ echo "URL: ${PR_URL}"
 
 - **git 操作**：ブランチ作成・コミット・プッシュ・rebase は人間が行う前提とする。このスキルは、ローカルの変更がプッシュ済みの状態から始める。ただし、PR 作成時に「ソースブランチが remote に push されているか」だけは確認する（プッシュされていなければ「先に `git push -u origin <branch>` してください」と案内）。
 - **PR のマージ完了**：`az repos pr update --auto-complete true` での自動完了の予約はしてよいが、強制マージや、ポリシーに違反したマージはしない。
-- **ブランチポリシー作成**：`az repos policy` 系は別スキル。
-- **CI/CD パイプライン操作**：`az pipelines` 系は別スキル。
+- **ブランチポリシー作成**：`az repos policy` 系は扱わない。
+- **CI/CD パイプライン操作**：`az pipelines` 系は扱わない。
 
 ## 安全のために守ること
 

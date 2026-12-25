@@ -44,7 +44,7 @@ description: agent 向けテキスト指示（skill / slash command / task プ�
 
 ### 2. 先入観のない実行者に読ませる（dispatch）
 
-事前情報を持たない実行者に指示を読ませる。Task tool で **新規 subagent を dispatch** する。自分で読み直すだけで済ませない（直前に自分で書いた文章は客観的に読めない）。
+事前情報を持たない実行者に指示を読ませる。Agent tool で **新規 subagent を dispatch** する。自分で読み直すだけで済ませない（直前に自分で書いた文章は客観的に読めない）。
 
 並列で複数シナリオを同時実行する場合は単一メッセージ内で複数 Agent 呼び出しを並べる。dispatch できない環境の扱いは後述「環境制約」節を参照。
 
@@ -60,11 +60,11 @@ description: agent 向けテキスト指示（skill / slash command / task プ�
 - 不明瞭点 / 独自判断 / テンプレートの適用で迷った箇所
 - 再試行回数（同じ判断をやり直した回数。指示側では測れないので subagent の自己申告でのみ取得）
 
-**指示側の計測**（Task tool の usage メタデータから取得）:
+**指示側の計測**（Agent tool の usage メタデータから取得）:
 - **成功/失敗**: `[critical]` タグの付いた要件が **全て ○** のときのみ成功。うち 1 つでも × または部分的なら失敗。[critical] 項目の「部分的」は ○ として扱わない。
 - **精度**: 要件チェックリストの達成率 %。算出式は `references/scoring-rubric.md` で定義する。要点: 各項目を `○=1.0, 部分的=0.5, ×=0` で採点し、全項目数で割る。
-- **ステップ数**: Task tool の戻り値に付く usage メタデータの `tool_uses`。Read / Grep も含める、除外しない。
-- **所要時間**: Task tool の usage メタデータの `duration_ms`。指示の読み取りにくさを間接的に示すが、レイテンシ・並列度・モデルの思考量によって変動するため、ステップ数と併せて解釈する。
+- **ステップ数**: Agent tool の戻り値に付く usage メタデータの `tool_uses`。Read / Grep も含める、除外しない。
+- **所要時間**: Agent tool の usage メタデータの `duration_ms`。指示の読み取りにくさを間接的に示すが、レイテンシ・並列度・モデルの思考量によって変動するため、ステップ数と併せて解釈する。
 
 失敗時は「どの [critical] 項目を満たさなかったか」を提示フォーマットの "不明瞭点" 節に 1 行添える（原因追跡のため）。
 
@@ -97,8 +97,8 @@ description: agent 向けテキスト指示（skill / slash command / task プ�
 |---|---|---|---|
 | 成功/失敗 | 指示側 | [critical] 項目が全て ○ のとき成功 | 最低ライン |
 | 精度 | 指示側 | 要件達成率（`○=1.0, 部分的=0.5, ×=0` の合算 / 全項目数） | 部分成功の程度 |
-| ステップ数 | 指示側 | Task tool usage の `tool_uses` | 指示の効率の指標 |
-| 所要時間 | 指示側 | Task tool usage の `duration_ms` | 指示の読み取りにくさの間接的な指標（変動が大きい） |
+| ステップ数 | 指示側 | Agent tool usage の `tool_uses` | 指示の効率の指標 |
+| 所要時間 | 指示側 | Agent tool usage の `duration_ms` | 指示の読み取りにくさの間接的な指標（変動が大きい） |
 | 再試行回数 | 自己申告 | subagent のレポートから抽出 | 指示の曖昧さの指標 |
 | 不明瞭点 | 自己申告 | 実行者が箇条書きで列挙 | 質的な改善材料 |
 | 独自判断箇所 | 自己申告 | 指示で決まっていなかった判断 | 書かれていない仕様の発見 |
@@ -175,7 +175,7 @@ description: agent 向けテキスト指示（skill / slash command / task プ�
 
 ### Dispatch できない環境
 
-新規 subagent を dispatch できない環境（既に subagent として動作している、Task tool が無効化されている等）では、本 skill は **empirical 評価を適用しない**。
+新規 subagent を dispatch できない環境（既に subagent として動作している、Agent tool が無効化されている等）では、本 skill は **empirical 評価を適用しない**。
 
 - 代替案 1: 親セッションのユーザーに別 Claude Code セッションを起動して依頼してもらう
 - 代替案 2: 評価を行わず、ユーザーに「empirical evaluation skipped: dispatch unavailable」と報告する
@@ -299,11 +299,3 @@ hold-out シナリオの準備タイミング:
 - `references/iteration-playbook.md` — 修正の効果の見積もりと実測の差（下回る・上回る・効果なし）の具体例
 - `scripts/score_requirements.py` — 要件チェックリストの JSON から精度を自動計算
 - `scripts/check_convergence.py` — 収束判定条件を自動評価
-
----
-
-## 関連
-
-- `superpowers:writing-skills` — skill 作成時の TDD アプローチ。本 skill の「subagent で baseline → 修正 → 再実行」と基本的に同じ
-- `retrospective-codify` — タスク終了後に得た知見の記録。本 skill はプロンプト開発中、retrospective-codify はタスク終了後、と使い分ける
-- `superpowers:dispatching-parallel-agents` — 複数シナリオを並列で実行するときの手順

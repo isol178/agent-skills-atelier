@@ -16,10 +16,10 @@ description: >
 
 ## 0. 既知の問題を先に確認する
 
-チームで開発しているコードベースでは、初めて見るバグに思えても、既知の問題の再発であることが多い。プロジェクトに過去の問題の記録（tips 文書・troubleshooting・skill 群・過去の postmortem・issue）があれば、詳しく調べる前に2分だけ使って確認する：
+チームで開発しているコードベースでは、初めて見るバグに思えても、既知の問題の再発であることが多い。プロジェクトに過去の問題の記録（tips 文書・troubleshooting・skill 群・過去の postmortem・issue）があれば、詳しく調べる前に確認する：
 
 ```bash
-grep -ri "<症状のキーワード>" docs/tips/ .claude/skills/ 2>/dev/null
+find -L docs/tips .claude/skills -name '*.md' -exec grep -il "<症状のキーワード>" {} + 2>/dev/null
 ```
 
 既知の問題であることが多い症状：dev では動くのに本番ビルドだけ失敗する（ビルドモードの違い）、GET は成功するのに POST だけ認証エラーになる（ミドルウェアの適用範囲の違い）、依存を更新しても脆弱性警告が消えない（間接依存）。この種の症状は、他のメンバーがすでに経験していることが多い。

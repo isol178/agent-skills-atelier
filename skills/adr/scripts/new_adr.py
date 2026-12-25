@@ -3,9 +3,9 @@
 新規 ADR を採番してテンプレートから生成する。
 
 使い方:
-    python scripts/new_adr.py "use-iam-db-auth"
-    python scripts/new_adr.py "use-iam-db-auth" --title "Use IAM authentication for DB access"
-    python scripts/new_adr.py "use-iam-db-auth" --signals S1,S2 --decision-makers "Haruki,Claude"
+    uv run --no-project scripts/new_adr.py "use-iam-db-auth"
+    uv run --no-project scripts/new_adr.py "use-iam-db-auth" --title "Use IAM authentication for DB access"
+    uv run --no-project scripts/new_adr.py "use-iam-db-auth" --signals S1,S2 --decision-makers "Haruki,Claude"
 
 オプション:
     --decisions-dir   ADR の格納先(デフォルト: docs/decisions)

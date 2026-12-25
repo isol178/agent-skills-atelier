@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["pyyaml"]
+# ///
 """
 ADR ファイルのフォーマットと構造を検証する。
 
 使い方:
-    python scripts/validate_adr.py docs/decisions/0001-use-iam-db-auth.md
-    python scripts/validate_adr.py docs/decisions/        # ディレクトリ内の全 ADR を検証
-    python scripts/validate_adr.py --strict <path>         # warning も error として扱う
+    uv run scripts/validate_adr.py docs/decisions/0001-use-iam-db-auth.md
+    uv run scripts/validate_adr.py docs/decisions/        # ディレクトリ内の全 ADR を検証
+    uv run scripts/validate_adr.py --strict <path>         # warning も error として扱う
 
 終了コード:
     0: すべて合格
@@ -44,7 +48,7 @@ try:
     import yaml
 except ImportError:
     print(
-        "Error: PyYAML が必要です。`pip install pyyaml` でインストールしてください。",
+        "Error: PyYAML が必要です。`uv run` で実行するか、`pip install pyyaml` でインストールしてください。",
         file=sys.stderr,
     )
     sys.exit(1)

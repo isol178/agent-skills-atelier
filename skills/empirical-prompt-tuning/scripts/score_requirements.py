@@ -3,8 +3,8 @@
 Score requirements from a judgment JSON file.
 
 Usage:
-    python score_requirements.py <judgment.json>
-    cat judgment.json | python score_requirements.py -
+    uv run --no-project score_requirements.py <judgment.json>
+    cat judgment.json | uv run --no-project score_requirements.py -
 
 Input format (single scenario):
     {

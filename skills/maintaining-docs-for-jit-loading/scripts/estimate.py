@@ -6,13 +6,13 @@ split.py を実行する前に必ずこのスクリプトで見積もりを確�
 見積もり結果をユーザーに提示し、分割レベルの妥当性を判断してから split.py を実行する。
 
 使い方:
-    python scripts/estimate.py <ファイルパス> [--level 2]
-    python scripts/estimate.py <ファイルパス> --all-levels
+    uv run --no-project scripts/estimate.py <ファイルパス> [--level 2]
+    uv run --no-project scripts/estimate.py <ファイルパス> --all-levels
 
 例:
-    python scripts/estimate.py docs/requirements/spec.md
-    python scripts/estimate.py docs/requirements/spec.md --level 3
-    python scripts/estimate.py docs/requirements/spec.md --all-levels
+    uv run --no-project scripts/estimate.py docs/requirements/spec.md
+    uv run --no-project scripts/estimate.py docs/requirements/spec.md --level 3
+    uv run --no-project scripts/estimate.py docs/requirements/spec.md --all-levels
 
 引数:
     file          対象のMarkdownファイルパス
@@ -295,7 +295,7 @@ def report_all_levels(content: str, source_name: str) -> None:
             f"{warn_str}"
         )
 
-    print(f"\n  詳細確認: python scripts/estimate.py {source_name} --level <N>")
+    print(f"\n  詳細確認: uv run --no-project scripts/estimate.py {source_name} --level <N>")
 
 
 # ──────────────────────────────────────────
@@ -324,17 +324,17 @@ def main() -> None:
     if args.all_levels:
         report_all_levels(content, source.name)
         print(
-            f"\n  次のステップ: python scripts/estimate.py {source} --level <N> で詳細確認"
+            f"\n  次のステップ: uv run --no-project scripts/estimate.py {source} --level <N> で詳細確認"
         )
     else:
         ok = report_level(content, args.level, source.name)
         if ok:
             print(
-                f"\n  次のステップ: python scripts/split.py {source} --level {args.level}"
+                f"\n  次のステップ: uv run --no-project scripts/split.py {source} --level {args.level}"
             )
         else:
             print(f"\n  警告あり。--all-levels で他のレベルも確認することを推奨。")
-            print(f"  強制実行: python scripts/split.py {source} --level {args.level}")
+            print(f"  強制実行: uv run --no-project scripts/split.py {source} --level {args.level}")
 
 
 if __name__ == "__main__":

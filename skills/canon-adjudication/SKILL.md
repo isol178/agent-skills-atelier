@@ -93,7 +93,7 @@ inferred: 本番も同じ分岐を通るはず（本番設定との差分は未�
 2. **タイムラインを作る**: 同梱スクリプトで、各主張の場所の履歴を1本に並べる。`<skill-dir>` はこの SKILL.md があるディレクトリ。リポジトリ内で実行し、パスはリポジトリルートからの相対で渡す。
 
    ```bash
-   python <skill-dir>/scripts/trace_divergence.py \
+   uv run --no-project <skill-dir>/scripts/trace_divergence.py \
      doc=docs/api.md:40-52 code=src/users.py::get_user test=tests/test_users.py \
      -G 'MAX_RETRIES\s*='
    ```

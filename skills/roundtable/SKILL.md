@@ -35,7 +35,7 @@ Phase 7: Report      — レポート提出
 | Calibrate のユーザー承認 | 不要(即実行) | 必要 | 必要 |
 | Deliberate | スキップ | 最大2ラウンド | 最大2ラウンド + 対称性チェック |
 | Synthesize のセカンドチャンス | なし | なし | あり |
-| 読む参照ファイル | なし(本体のみ) | `deliberation-rules.md` + `output-format.md` | 全参照ファイル |
+| 読む参照ファイル | `harness-adapters.md` | 全参照ファイル | 全参照ファイル |
 
 **Quick エスカレーション**: Phase 4 の結果で推奨アクションが矛盾する論点が2つ以上ある場合、Standard への昇格をユーザーに提案する。
 
