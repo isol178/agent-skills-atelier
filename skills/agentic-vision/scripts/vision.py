@@ -48,10 +48,12 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 Image.MAX_IMAGE_PIXELS = 300_000_000
 
-# 多くのモデルの画像入力は長辺 ~1568px / 約 1.15MP を超えると縮小される。
-# 出力をこの範囲に収めれば、縮小されずにモデルに渡される。
-MAX_SIDE = 1568
-MAX_PIXELS = 1_150_000
+# 画像入力の上限 (長辺 px, 視覚トークン数)。28x28px で 1 トークン。超えた画像は縮小されてモデルに渡される。
+# 出力をこの範囲に収めれば縮小されず、見えている画素座標を --px-of にそのまま使える。
+# high は Claude 4.7 以降。standard はそれより前の Claude と、上限が分からないモデル。
+TIERS = {"standard": (1568, 1568), "high": (2576, 4784)}
+PATCH = 28
+max_side, max_tokens = TIERS["standard"]  # init の --tier で決まり、manifest から読み込む
 MIN_SIDE = 900          # 小さな切り出しはこの長辺まで拡大 (最大 MAX_UPSCALE 倍)
 MAX_UPSCALE = 4.0
 MAX_TILES_PER_SIDE = 16  # 誤指定で大量のファイルを作らないための上限 (16x16 = 256 枚)
@@ -91,11 +93,35 @@ def ws_dir(args) -> Path:
     return Path(args.ws or os.getenv("VISION_WS", "vision_ws")).resolve()
 
 
+def set_tier(tier: str) -> None:
+    global max_side, max_tokens
+    max_side, max_tokens = TIERS[tier]
+
+
+def fits(w: int, h: int) -> bool:
+    cols, rows = -(-w // PATCH), -(-h // PATCH)
+    return max(cols, rows) * PATCH <= max_side and cols * rows <= max_tokens
+
+
+def max_scale(w: int, h: int) -> float:
+    """縦横比を保ったまま上限に収まる最大の倍率。"""
+    lo, hi = 0.0, max_side / max(w, h)
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if fits(max(1, round(w * mid)), max(1, round(h * mid))):
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
 def load_manifest(ws: Path) -> dict:
     mf = ws / "manifest.json"
     if not mf.exists():
         die(f"{ws} が初期化されていません。先に `vision.py init <画像>` を実行してください。")
-    return json.loads(mf.read_text())
+    m = json.loads(mf.read_text())
+    set_tier(m.get("tier", "standard"))
+    return m
 
 
 def save_manifest(ws: Path, m: dict) -> None:
@@ -137,9 +163,10 @@ def require_size(img: Image.Image, box, what: str = "範囲") -> tuple[int, int,
 def fit(img: Image.Image, upscale: bool = True) -> tuple[Image.Image, float]:
     """モデルに縮小されない大きさに収める。小さい切り出しは拡大する。倍率も返す。"""
     w, h = img.size
-    s = min(MAX_SIDE / max(w, h), (MAX_PIXELS / (w * h)) ** 0.5)
-    if s >= 1.0:
-        s = min(max(1.0, MIN_SIDE / max(w, h)), MAX_UPSCALE, s) if upscale else 1.0
+    if fits(w, h):
+        s = max(1.0, min(MIN_SIDE / max(w, h), MAX_UPSCALE, max_scale(w, h))) if upscale else 1.0
+    else:
+        s = max_scale(w, h)
     if abs(s - 1.0) < 1e-3:
         return img, 1.0
     out = img.resize((max(1, round(w * s)), max(1, round(h * s))), Image.LANCZOS)
@@ -268,12 +295,13 @@ def load_image(path: str) -> tuple[Image.Image, int | None, list[str]]:
 
 
 def cmd_init(args):
+    set_tier(args.tier)
     ws = ws_dir(args)
     ws.mkdir(parents=True, exist_ok=True)
     img, exif_orient, notes = load_image(args.image)
     img.save(ws / "original.png")
     m = {"original": {"file": "original.png", "source": str(Path(args.image).resolve()), "size": list(img.size)},
-         "items": {}, "counters": {}}
+         "tier": args.tier, "items": {}, "counters": {}}
     overview, s = fit(img, upscale=False)
     overview.save(ws / "overview.png")
     m["items"]["overview.png"] = {"kind": "overview", "box": [0, 0, 1, 1], "mappable": True, "size": list(overview.size)}
@@ -437,7 +465,7 @@ def cmd_upscale(args):
     else:
         # 拡大後に fit で縮められる大きさまで拡大しても無駄で、大きな範囲ではメモリも使い切る
         scale = args.scale
-        while scale > 1 and (max(w, h) * scale > MAX_SIDE or w * h * scale * scale > MAX_PIXELS):
+        while scale > 1 and not fits(w * scale, h * scale):
             scale //= 2
         if scale < 2:
             die(f"範囲が大きすぎます ({w}x{h}px)。upscale は小さい範囲向けなので、crop を使うか範囲を絞ってください。")
@@ -636,6 +664,9 @@ def main():
 
     p = sub.add_parser("init", help="作業フォルダを初期化")
     p.add_argument("image")
+    p.add_argument("--tier", choices=list(TIERS), default="standard",
+                   help="出力画像の大きさの上限。high: Claude 4.7 以降 (長辺 2576px / 4784 トークン)。"
+                        "standard: それ以外と、上限が分からないモデル (長辺 1568px / 1568 トークン、既定)")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("grid", help="座標グリッドを重ねる")

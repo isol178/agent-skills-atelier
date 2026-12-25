@@ -2,6 +2,20 @@
 
 SKILL.md §3 の補足。`scripts/trace_divergence.py` が使えないとき、または出力の内容をさらに詳しく調べるときに読む。
 
+## trace_divergence.py の出力の読み方
+
+- Timeline: どれかのアンカーを変えたコミットだけが並ぶ（どのアンカーも変更していないコミットは出ない）。`X` = そのアンカーを変更、`f` = そのコミットがこのアンカーと同じファイルの別の場所を変更、`.` = 触れていない
+- Pairs: `last changed together in` = 両者を同じコミットで変えた最後の時点で、`only … moved since then` = その後に片側だけを動かしたコミット。`never changed together` なら、後から現れた側が登場したコミットが乖離の始まりの候補（仕様が先に書かれ、実装が後から書かれた場合など）
+- タグ: `[no-behavior-change?]` は、件名に「挙動を変えない」という意味の記述があるコミット、`[mass: N files]` と `[blame-ignore-revs]` は整形などの一括変更
+- True-when-written checks: SKILL.md §3 の手順 4 でそのまま使うコマンド。整形だけのコミット（style・black・prettier 等）は飛ばし、その前の変更を「書いた」コミットとして扱う（飛ばしたものは `[skipped formatting-only: …]` と表示される）
+- Read first: 乖離が始まりえたコミット。まずこれを `git show` で読む
+
+`path::関数名` のアンカーは、関数のどこが変わっても変更扱いになるので、実装の挙動を指すときに使う。文書ファイルの他の節への編集も見たいときは、ファイル全体のアンカー（`docfile=docs/api.md`）を足す。値の変更（3 → 5）は `-G 正規表現`、識別子の追加・削除は `-S 文字列` で追う。`-G` では `\s` や `\d` を使わない（macOS の git などでは一致しない）。空白は ` *` か `[[:space:]]*` と書く。
+
+`f` は、乖離点のコミットに付いているときだけ、見落としによる drift の手がかりになる。乖離と無関係なコミットの `f` は証拠にならない。
+
+スクリプトが使えない場合（Git 以外の版管理、文書が Wiki にある等）は、同じ問いを `git log -L`、`git log --follow`、`git log -S` / `-G`、Wiki の版履歴で調べる。
+
 ## 最初に確認すること
 
 ```bash
@@ -19,7 +33,7 @@ CI やクラウドの環境では `--depth` 付きの clone が普通にある�
 |---|---|
 | この行範囲を変えたコミットは | `git log -L 40,52:docs/api.md --no-patch --format='%h %as %an %s'`（差分も見るなら `--no-patch` を外す。ファイルの改名は追跡される） |
 | この関数を変えたコミットは | `git log -L :get_user:src/users.py --no-patch --format='%h %as %an %s'` |
-| この値・識別子が入った／消えたのは | `git log -S 'MAX_RETRIES = 3' --format='%h %as %s'`（出現回数の変化）、`git log -G 'MAX_RETRIES\s*=' --format='%h %as %s'`（その行の追加・削除。値の変更はこちら）。他のブランチも含めるなら `--all` |
+| この値・識別子が入った／消えたのは | `git log -S 'MAX_RETRIES = 3' --format='%h %as %s'`（出現回数の変化）、`git log -G 'MAX_RETRIES *=' --format='%h %as %s'`（その行の追加・削除。値の変更はこちら）。他のブランチも含めるなら `--all` |
 | ファイル単位の履歴（改名を跨ぐ） | `git log --follow --format='%h %as %s' -- docs/api.md` |
 | この行の由来 | `git blame -w -M -C -C -C -L 40,52 src/users.py`（空白変更を無視し、ファイル内外の移動・コピーを遡る）。整形コミットを飛ばすなら `--ignore-revs-file .git-blame-ignore-revs` または `--ignore-rev <sha>` |
 | さらに1つ前の版での由来 | `git blame -L 40,52 <sha>^ -- src/users.py` |
