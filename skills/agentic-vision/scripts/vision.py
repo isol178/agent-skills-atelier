@@ -16,8 +16,8 @@
 
 サブコマンド:
   init      作業フォルダを作り、EXIF の向きを反映した元画像を保存して基本情報を表示
-  grid      座標グリッドを重ねる (全体 or --box の範囲)
-  crop      範囲を切り出して拡大 (常に元画像の画素から切るので画質が落ちない)
+  grid      座標グリッドを重ねる (全体または --box の範囲)
+  crop      範囲を切り出して拡大 (常に元画像の画素から切り出すので画質が落ちない)
   upscale   小さい範囲をぼやけを抑えて拡大 (既定は簡易方式、--method edsr で AI 超解像)
   tile      N x M のタイルに分割 (境界の取りこぼしを防ぐため重なりあり)
   adjust    回転 / 反転 / コントラスト / 明るさ / シャープ / 二値化 など
@@ -25,14 +25,14 @@
   list      これまでに作った画像の一覧
 
 例:
-  python vision.py init photo.jpg
-  python vision.py grid --rows 8 --cols 8
-  python vision.py crop 0.70 0.85 1.0 1.0
-  python vision.py upscale --box 0.06,0.84,0.15,0.94
-  python vision.py upscale --box 0.06,0.84,0.15,0.94 --method edsr
-  python vision.py tile --rows 3 --cols 3
-  python vision.py adjust --box 0.1,0.2,0.5,0.6 --rotate 90 --autocontrast --sharpen
-  python vision.py annotate --points "0.12,0.30;0.18,0.33" --view 0,0.2,0.5,0.6
+  uv run vision.py init photo.jpg
+  uv run vision.py grid --rows 8 --cols 8
+  uv run vision.py crop 0.70 0.85 1.0 1.0
+  uv run vision.py upscale --box 0.06,0.84,0.15,0.94
+  uv run vision.py upscale --box 0.06,0.84,0.15,0.94 --method edsr
+  uv run vision.py tile --rows 3 --cols 3
+  uv run vision.py adjust --box 0.1,0.2,0.5,0.6 --rotate 90 --autocontrast --sharpen
+  uv run vision.py annotate --points "0.12,0.30;0.18,0.33" --view 0,0.2,0.5,0.6
 """
 
 from __future__ import annotations
@@ -48,16 +48,18 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 Image.MAX_IMAGE_PIXELS = 300_000_000
 
-# 多くのモデルの画像入力は長辺 ~1568px / 約 1.15MP を超えると縮小される。
-# 出力をこの範囲に収めれば、作った画素がそのままモデルに届く。
-MAX_SIDE = 1568
-MAX_PIXELS = 1_150_000
+# 画像入力の上限 (長辺 px, 視覚トークン数)。28x28px で 1 トークン。超えた画像は縮小されてモデルに渡される。
+# 出力をこの範囲に収めれば縮小されず、見えている画素座標を --px-of にそのまま使える。
+# high は Claude 4.7 以降。standard はそれより前の Claude と、上限が分からないモデル。
+TIERS = {"standard": (1568, 1568), "high": (2576, 4784)}
+PATCH = 28
+max_side, max_tokens = TIERS["standard"]  # init の --tier で決まり、manifest から読み込む
 MIN_SIDE = 900          # 小さな切り出しはこの長辺まで拡大 (最大 MAX_UPSCALE 倍)
 MAX_UPSCALE = 4.0
 MAX_TILES_PER_SIDE = 16  # 誤指定で大量のファイルを作らないための上限 (16x16 = 256 枚)
 EDSR_URL = "https://github.com/Saafke/EDSR_Tensorflow/raw/master/models/EDSR_x4.pb"
-EDSR_MIN_BYTES = 30_000_000   # 約 38MB。途中で切れたダウンロードを弾く
-EDSR_MAX_PIXELS = 100_000     # これより大きい範囲は遅いので断る (約 316x316px)
+EDSR_MIN_BYTES = 30_000_000   # 約 38MB。ダウンロードが途中で切れたファイルを除外する
+EDSR_MAX_PIXELS = 100_000     # これより大きい範囲は処理に時間がかかるため受け付けない (約 316x316px)
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
@@ -91,11 +93,35 @@ def ws_dir(args) -> Path:
     return Path(args.ws or os.getenv("VISION_WS", "vision_ws")).resolve()
 
 
+def set_tier(tier: str) -> None:
+    global max_side, max_tokens
+    max_side, max_tokens = TIERS[tier]
+
+
+def fits(w: int, h: int) -> bool:
+    cols, rows = -(-w // PATCH), -(-h // PATCH)
+    return max(cols, rows) * PATCH <= max_side and cols * rows <= max_tokens
+
+
+def max_scale(w: int, h: int) -> float:
+    """縦横比を保ったまま上限に収まる最大の倍率。"""
+    lo, hi = 0.0, max_side / max(w, h)
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        if fits(max(1, round(w * mid)), max(1, round(h * mid))):
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
 def load_manifest(ws: Path) -> dict:
     mf = ws / "manifest.json"
     if not mf.exists():
         die(f"{ws} が初期化されていません。先に `vision.py init <画像>` を実行してください。")
-    return json.loads(mf.read_text())
+    m = json.loads(mf.read_text())
+    set_tier(m.get("tier", "standard"))
+    return m
 
 
 def save_manifest(ws: Path, m: dict) -> None:
@@ -137,9 +163,10 @@ def require_size(img: Image.Image, box, what: str = "範囲") -> tuple[int, int,
 def fit(img: Image.Image, upscale: bool = True) -> tuple[Image.Image, float]:
     """モデルに縮小されない大きさに収める。小さい切り出しは拡大する。倍率も返す。"""
     w, h = img.size
-    s = min(MAX_SIDE / max(w, h), (MAX_PIXELS / (w * h)) ** 0.5)
-    if s >= 1.0:
-        s = min(max(1.0, MIN_SIDE / max(w, h)), MAX_UPSCALE, s) if upscale else 1.0
+    if fits(w, h):
+        s = max(1.0, min(MIN_SIDE / max(w, h), MAX_UPSCALE, max_scale(w, h))) if upscale else 1.0
+    else:
+        s = max_scale(w, h)
     if abs(s - 1.0) < 1e-3:
         return img, 1.0
     out = img.resize((max(1, round(w * s)), max(1, round(h * s))), Image.LANCZOS)
@@ -268,12 +295,13 @@ def load_image(path: str) -> tuple[Image.Image, int | None, list[str]]:
 
 
 def cmd_init(args):
+    set_tier(args.tier)
     ws = ws_dir(args)
     ws.mkdir(parents=True, exist_ok=True)
     img, exif_orient, notes = load_image(args.image)
     img.save(ws / "original.png")
     m = {"original": {"file": "original.png", "source": str(Path(args.image).resolve()), "size": list(img.size)},
-         "items": {}, "counters": {}}
+         "tier": args.tier, "items": {}, "counters": {}}
     overview, s = fit(img, upscale=False)
     overview.save(ws / "overview.png")
     m["items"]["overview.png"] = {"kind": "overview", "box": [0, 0, 1, 1], "mappable": True, "size": list(overview.size)}
@@ -414,7 +442,7 @@ def edsr_upscale(img: Image.Image) -> Image.Image:
         import numpy as np
         sr = cv2.dnn_superres.DnnSuperResImpl_create()
     except (ImportError, AttributeError):
-        die("EDSR には opencv-contrib-python が必要です (uv なら `uv run --with opencv-contrib-python ...`、それ以外は環境の流儀で追加)。"
+        die("EDSR には opencv-contrib-python が必要です (uv なら `uv run --with opencv-contrib-python ...`、それ以外は環境に合った方法で追加)。"
             "入れられない場合は --method simple を使ってください。")
     sr.readModel(str(edsr_model_path()))
     sr.setModel("edsr", 4)
@@ -437,7 +465,7 @@ def cmd_upscale(args):
     else:
         # 拡大後に fit で縮められる大きさまで拡大しても無駄で、大きな範囲ではメモリも使い切る
         scale = args.scale
-        while scale > 1 and (max(w, h) * scale > MAX_SIDE or w * h * scale * scale > MAX_PIXELS):
+        while scale > 1 and not fits(w * scale, h * scale):
             scale //= 2
         if scale < 2:
             die(f"範囲が大きすぎます ({w}x{h}px)。upscale は小さい範囲向けなので、crop を使うか範囲を絞ってください。")
@@ -499,7 +527,7 @@ def cmd_adjust(args):
         box = tuple(m["items"][args.source]["box"])
     if box:
         img = img.crop(require_size(img, box))
-    # 拡大は加工前に行う (二値化・シャープ化は拡大後の方が効く)
+    # 拡大は加工前に行う (二値化・シャープ化は拡大後の方が効果が高い)
     img, s = fit(img)
     ops = []
     if args.gray:
@@ -636,6 +664,9 @@ def main():
 
     p = sub.add_parser("init", help="作業フォルダを初期化")
     p.add_argument("image")
+    p.add_argument("--tier", choices=list(TIERS), default="standard",
+                   help="出力画像の大きさの上限。high: Claude 4.7 以降 (長辺 2576px / 4784 トークン)。"
+                        "standard: それ以外と、上限が分からないモデル (長辺 1568px / 1568 トークン、既定)")
     p.set_defaults(func=cmd_init)
 
     p = sub.add_parser("grid", help="座標グリッドを重ねる")
@@ -648,7 +679,7 @@ def main():
     p = sub.add_parser("crop", help="切り出して拡大")
     for k in ("left", "top", "right", "bottom"):
         p.add_argument(k, type=float)
-    p.add_argument("--source", default="original", help="adjust の出力から切るときだけ指定")
+    p.add_argument("--source", default="original", help="adjust の出力から切り出すときだけ指定")
     p.add_argument("--pad", type=float, default=0.0, help="範囲を各辺この割合だけ広げる (例 0.1)")
     p.add_argument("--px-of", help="座標を、この出力画像 (crop_1.png など) 上の画素位置として解釈する")
     p.set_defaults(func=cmd_crop)
@@ -676,7 +707,7 @@ def main():
     p.add_argument("--contrast", type=float, default=1.0)
     p.add_argument("--brightness", type=float, default=1.0)
     p.add_argument("--autocontrast", action="store_true")
-    p.add_argument("--equalize", action="store_true", help="ヒストグラム平坦化 (暗部の掘り起こし)")
+    p.add_argument("--equalize", action="store_true", help="ヒストグラム平坦化 (暗い部分を見やすくする)")
     p.add_argument("--sharpen", action="store_true")
     p.add_argument("--gray", action="store_true")
     p.add_argument("--invert", action="store_true")

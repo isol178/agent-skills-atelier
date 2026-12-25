@@ -3,12 +3,12 @@
 split.py - Markdown文書を節単位のファイルに分割する
 
 使い方:
-    python scripts/split.py <ファイルパス> [--level 2] [--dry-run]
+    uv run --no-project scripts/split.py <ファイルパス> [--level 2] [--dry-run]
 
 例:
-    python scripts/split.py docs/requirements/spec.md
-    python scripts/split.py docs/design/api_design.md --level 3
-    python scripts/split.py docs/requirements/spec.md --dry-run
+    uv run --no-project scripts/split.py docs/requirements/spec.md
+    uv run --no-project scripts/split.py docs/design/api_design.md --level 3
+    uv run --no-project scripts/split.py docs/requirements/spec.md --dry-run
 
 引数:
     file        分割対象のMarkdownファイルパス
@@ -150,7 +150,7 @@ def build_index(
         "\n",
         f"> 元ファイル: `{source_file}`\n",
         f"> 分割ファイル数: {len([s for s in sections if s['heading'] != '_preamble'])}\n",
-        f"> 結合コマンド: `python scripts/merge.py {out_dir}`\n",
+        f"> 結合コマンド: `uv run --no-project scripts/merge.py {out_dir}`\n",
         "\n",
         "---\n",
         "\n",

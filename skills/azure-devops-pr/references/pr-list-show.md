@@ -1,14 +1,15 @@
 # PR 一覧・詳細・検索（az repos pr list / show）
 
-PR を探したり詳細を見たりする操作。`--query`（JMESPath）でフィルタ・整形できると一気に実用度が上がる。
+PR を探したり詳細を見たりする操作。`--query`（JMESPath）で絞り込みや整形をすると、必要な情報を見つけやすい。
 
 ## 目次
 
 1. `az repos pr list` の基本
 2. 典型的なフィルタパターン
 3. `az repos pr show` の使い方
-4. JMESPath クエリレシピ
-5. 「俺の PR」「俺がレビュアーの PR」を出すワンライナー
+4. JMESPath のクエリ例
+5. 自分が作成した PR・レビュアーになっている PR の一覧
+6. ページング
 
 ---
 
@@ -19,8 +20,8 @@ PR を探したり詳細を見たりする操作。`--query`（JMESPath）でフ
 | オプション | 用途 |
 |---|---|
 | `--status` | `active` / `completed` / `abandoned` / `all`（デフォルト active） |
-| `--creator` | 作成者で絞る（表示名 or メールアドレス） |
-| `--reviewer` | レビュアーで絞る（表示名 or メールアドレス） |
+| `--creator` | 作成者で絞る（表示名またはメールアドレス） |
+| `--reviewer` | レビュアーで絞る（表示名またはメールアドレス） |
 | `--source-branch` | ソースブランチで絞る |
 | `--target-branch` | ターゲットブランチで絞る |
 | `--repository` | リポジトリで絞る |
@@ -32,7 +33,7 @@ PR を探したり詳細を見たりする操作。`--query`（JMESPath）でフ
 | `--query` | JMESPath で結果を絞り込み・整形 |
 | `--output` | json / table / tsv / yaml |
 
-注意：`--top` は API 側のページング指定。**日付での絞り込みパラメータは存在しない**ので、日付フィルタは取得後に jq か JMESPath でやる。
+注意：`--top` は API 側のページング指定。**日付での絞り込みパラメータは存在しない**ので、日付で絞り込む場合は、取得後に jq か JMESPath を使う。
 
 ---
 
@@ -50,7 +51,7 @@ az repos pr list --output table
 az repos pr list --creator "Haruki" --status all --output table
 ```
 
-`--creator` には表示名 or メールアドレスが使える。Fujitsu 社内の場合は氏名のローマ字表記やメールアドレスを試す。
+`--creator` には表示名またはメールアドレスが使える。表示名で見つからない場合は、氏名のローマ字表記やメールアドレスを試す。
 
 ### 自分がレビュアーになっている PR
 
@@ -80,13 +81,13 @@ az repos pr list --creator "Haruki" --status all --top 1 --output json | jq '.[0
 
 ## 3. `az repos pr show`
 
-PR ID が分かっている前提で詳細を取る：
+PR ID が分かっている場合に、詳細を取得する：
 
 ```bash
 # 基本
 az repos pr show --id 42
 
-# JSON で取得して特定フィールドだけ抜く
+# JSON で取得して特定のフィールドだけ抜き出す
 az repos pr show --id 42 --output json | jq '{title, status, mergeStatus, createdBy: .createdBy.displayName, reviewers: [.reviewers[].displayName], sourceRef: .sourceRefName, targetRef: .targetRefName}'
 
 # テーブル表示
@@ -98,7 +99,7 @@ az repos pr show --id 42 --open
 
 ### PR の状態を確認する
 
-`mergeStatus` で マージ可能性が分かる：
+`mergeStatus` で、マージできるかどうかが分かる：
 
 ```bash
 az repos pr show --id 42 --query "{title:title, status:status, mergeStatus:mergeStatus, isDraft:isDraft}" --output table
@@ -113,9 +114,9 @@ az repos pr show --id 42 --query "{title:title, status:status, mergeStatus:merge
 
 ---
 
-## 4. JMESPath クエリレシピ
+## 4. JMESPath のクエリ例
 
-`--query` で結果を整形すると、`jq` を後付けせずに済む。
+`--query` で結果を整形すると、`jq` を使わずに済む。
 
 ### 必要なフィールドだけテーブル化
 
@@ -149,11 +150,11 @@ az repos pr list --status all --include-links \
   --output table
 ```
 
-ただし PR ↔ Work Item の紐付けは `az repos pr work-item list --id <PR_ID>` で個別に取るほうが確実。
+ただし PR ↔ Work Item の紐付けは `az repos pr work-item list --id <PR_ID>` で個別に取得する方が確実。
 
 ### sourceRefName から `refs/heads/` を除いて整形
 
-`sourceRefName` は `refs/heads/feature/login` のように返ってくる。JMESPath だけだと文字列加工が弱いので、`jq` を併用するのも手：
+`sourceRefName` は `refs/heads/feature/login` のように返ってくる。JMESPath は文字列の加工に向かないので、`jq` を併用するとよい：
 
 ```bash
 az repos pr list --status active --output json \
@@ -162,9 +163,9 @@ az repos pr list --status active --output json \
 
 ---
 
-## 5. 「俺の PR」「俺がレビュアーの PR」ワンライナー
+## 5. 自分が作成した PR・レビュアーになっている PR の一覧
 
-ユーザーの名前またはメールが分かっていれば、以下を即座に提案できる。`USER_NAME` は事前に確認するか、`az account show` の `user.name` から取る：
+ユーザーの名前またはメールが分かっていれば、以下のコマンドを使える。`USER_NAME` は事前に確認するか、`az account show` の `user.name` から取る：
 
 ```bash
 # 自分が作った active な PR
@@ -179,13 +180,13 @@ az repos pr list --reviewer "$USER_NAME" --status active \
   --output table
 ```
 
-注意：`az account show` の `user.name` は Azure 側の認証アカウント名で、Azure DevOps の表示名と一致しない場合がある。一致しなければ、ユーザーに「PR 検索で使う表示名 or メールアドレスを教えてください」と一度確認する。一度教えてもらえば、その値を会話内で再利用する。
+注意：`az account show` の `user.name` は Azure 側の認証アカウント名で、Azure DevOps の表示名と一致しない場合がある。一致しなければ、ユーザーに「PR 検索で使う表示名またはメールアドレスを教えてください」と一度確認する。一度教えてもらえば、その値を会話内で再利用する。
 
 ---
 
 ## 6. ページング
 
-`--top` だけだと最初の N 件しか取れない。全件欲しい場合はループ：
+`--top` だけだと最初の N 件しか取れない。全件を取得する場合は、繰り返し実行する：
 
 ```bash
 SKIP=0

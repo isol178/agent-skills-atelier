@@ -31,7 +31,7 @@ This repository uses a "Link-once, Sync-all" strategy for skill management:
 
 - `SKILL.md` body: workflow instructions for the agent. The `description` frontmatter field controls when the agent triggers the skill — keep it precise and use concrete trigger phrases.
 - `references/`: supplementary docs the skill body tells the agent to read when needed. Not loaded automatically.
-- `scripts/`: helper Python scripts (e.g. score calculation, convergence checking). Run directly with `python scripts/<name>.py`.
+- `scripts/`: helper Python scripts (e.g. score calculation, convergence checking). Run with `uv run --no-project scripts/<name>.py`, which keeps `uv` from syncing the project in the working directory. Scripts that declare inline dependencies (PEP 723) run with plain `uv run`.
 
 ## Improving a skill's prompt quality
 
@@ -40,5 +40,5 @@ Use the `empirical-prompt-tuning` skill: dispatch a fresh agent session to run t
 ## Repository conventions
 
 - README skill descriptions: English only.
-- Skill SKILL.md body language: match the language of the skill's intended users (current skills are in Japanese).
+- Skill SKILL.md body language: match the language of the skill's intended users (most current skills are in Japanese; `claude-skills-symlinks` and `sanitize-artifacts` are in English).
 - No CI, no linter, no test runner at the repo level. Skill validation is done empirically via the tuning workflow above.

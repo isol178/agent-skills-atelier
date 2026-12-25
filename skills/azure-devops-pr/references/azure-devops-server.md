@@ -1,6 +1,6 @@
-# Azure DevOps Server 環境のフォールバック・トラブルシュート
+# Azure DevOps Server 環境での代替手段とトラブルシューティング
 
-## 重要な事実
+## Azure CLI は Server に非対応
 
 **Azure DevOps Server（オンプレ版 / TFS の後継）では、`az repos pr` 系コマンドの大半がサポートされない**。Microsoft 公式ドキュメントが明記している：
 
@@ -8,11 +8,11 @@
 
 サポートされるのは Azure DevOps Services（クラウド版、`dev.azure.com`）のみ。
 
-社内 Azure DevOps（オンプレ）を使っている場合は、**REST API を直接叩く**ことで同等の操作を実現する。
+社内 Azure DevOps（オンプレ）を使っている場合は、**REST API を直接呼び出して**同等の操作を行う。
 
 ## 環境判定
 
-カレントの remote を見て、`dev.azure.com` でも `visualstudio.com` でもなければ、Server の可能性が高い：
+現在のリポジトリの remote を確認し、`dev.azure.com` でも `visualstudio.com` でもなければ、Server の可能性が高い：
 
 ```bash
 REMOTE_URL=$(git config --get remote.origin.url)
@@ -20,25 +20,25 @@ echo "$REMOTE_URL"
 
 case "$REMOTE_URL" in
   *dev.azure.com*|*visualstudio.com*) echo "Azure DevOps Services" ;;
-  *) echo "Azure DevOps Server の可能性大（社内ホスト）" ;;
+  *) echo "Azure DevOps Server の可能性が高い（社内ホスト）" ;;
 esac
 ```
 
-ただし、組織が独自ドメインで Azure DevOps Services をホストしているケースもあるので、エラーが出てから判定するのが現実的。
+ただし、組織が独自ドメインで Azure DevOps Services をホストしているケースもあるので、実際には、エラーの内容を見て判定するのが確実。
 
-## エラーシグナル
+## Server 環境で出るエラー
 
-以下が出たら Server 環境のサイン：
+以下が出たら、Server 環境の可能性がある：
 
 - `az repos pr` 実行時に `Azure DevOps CLI commands aren't supported for Azure DevOps Server`
 - `TF400898: An Internal Error Occurred`
-- `az login` や `AZURE_DEVOPS_EXT_PAT` を設定しても認証エラーが続く
+- `az login` を実行しても、`AZURE_DEVOPS_EXT_PAT` を設定しても認証エラーが続く
 
-## REST API フォールバック戦略
+## REST API による代替手順
 
 ### 認証
 
-PAT を Basic 認証ヘッダに乗せる：
+PAT を Basic 認証ヘッダーで送る：
 
 ```bash
 PAT="<your-personal-access-token>"
@@ -72,7 +72,7 @@ Server は古い API バージョンが必要なことが多い：
 - Server 2020: `api-version=6.0`
 - Server 2022 以降: `api-version=6.0` または `7.0`
 
-`api-version=7.1-preview.1` のように preview を指定するとうまく行く場合もある。
+`api-version=7.1-preview.1` のように preview を指定すると成功する場合もある。
 
 ### 基本パターン：curl で PR 操作
 
@@ -143,7 +143,7 @@ curl -s -X POST \
 #### Reviewer 追加
 
 ```bash
-# まずレビュアーの ID を引く（Server では Graph API で）
+# まずレビュアーの ID を取得する（Server では Identities API を使う）
 USER_ID=$(curl -s -H "Authorization: Basic $BASIC_AUTH" \
   "$SERVER/$COLLECTION/_apis/identities?searchFilter=General&filterValue=alice@example.com&api-version=6.0" \
   | jq -r '.value[0].id')
@@ -168,14 +168,14 @@ Server 環境では公式ドキュメントの Git Pull Request API を直接参
 
 API バージョンは Server のバージョンに合わせて切り替える。
 
-## 認証エラーのトラブルシュート
+## 認証エラーの対処
 
 ### `TF401002: The Git repository ... requires authentication`
 
-PAT が無効か、スコープ不足。PAT を Azure DevOps の設定画面で再発行：
+PAT が無効か、スコープが不足している。Azure DevOps の設定画面で、次のスコープを付けて PAT を再発行する：
 - 最低限：Code (Read & Write)
-- コメント書く：Code (Read, Write, & Manage)
-- Work Item 紐付け：Work Items (Read & Write)
+- コメントを書く場合：Code (Read, Write, & Manage)
+- Work Item を紐付ける場合：Work Items (Read & Write)
 
 ### `VS800075: The project ... does not exist`
 
@@ -183,15 +183,18 @@ project 名のスペルミスか、URL の collection 名が間違っている�
 
 ### `Could not retrieve identity`
 
-`AZURE_DEVOPS_EXT_PAT` を設定したのに認識されない場合、別の環境変数 `AZURE_DEVOPS_EXT_PAT` ではなく旧名 `SYSTEM_ACCESSTOKEN` や `AZURE_DEVOPS_CLI_PAT` を試すか、`az devops login` で対話的にセットする：
+Azure DevOps Services で `AZURE_DEVOPS_EXT_PAT` を設定したのに使われない場合は、`az login` でログインしていないかを確認する。認証情報は、対象の organization に接続できる `az login` のトークン、環境変数 `AZURE_DEVOPS_EXT_PAT`、`az devops login` で保存した PAT の順に使われる。
+
+環境変数の PAT が古い場合は、新しい値に更新する。`az devops login` で PAT を保存して使う場合は、環境変数が優先されないように、先に解除する：
 
 ```bash
-echo "<your-pat>" | az devops login --organization "$SERVER/$COLLECTION"
+unset AZURE_DEVOPS_EXT_PAT
+echo "<your-pat>" | az devops login --organization "https://dev.azure.com/<org-name>"
 ```
 
 ### プロキシ環境
 
-社内ネットワーク経由なら `HTTPS_PROXY` を設定：
+社内ネットワークを経由する場合は `HTTPS_PROXY` を設定する：
 
 ```bash
 export HTTPS_PROXY=http://proxy.example.co.jp:8080
@@ -199,14 +202,14 @@ export HTTP_PROXY=http://proxy.example.co.jp:8080
 export NO_PROXY=localhost,127.0.0.1
 ```
 
-az cli は内部で requests を使うので、SSL 証明書エラーが出る場合は社内 CA 証明書を `REQUESTS_CA_BUNDLE` に設定。
+az cli は内部で requests を使うので、SSL 証明書エラーが出る場合は社内 CA 証明書を `REQUESTS_CA_BUNDLE` に設定する。
 
 ## まとめ
 
 Server 環境では：
 
-1. **CLI コマンドは使わない**。`curl + jq` の REST 直叩きを基本とする
+1. **CLI コマンドは使わない**。`curl` と `jq` で REST API を直接呼び出す
 2. **`refs/heads/` プレフィックス**を忘れない
 3. **API バージョン**は環境に合わせて 5.0 / 6.0 / 7.0 を試す
-4. **`collection` 概念**を URL に正しく入れる
-5. PAT は `AZURE_DEVOPS_EXT_PAT` か Basic 認証で
+4. URL に **`collection` 名**を正しく入れる
+5. PAT は `AZURE_DEVOPS_EXT_PAT` か Basic 認証で渡す

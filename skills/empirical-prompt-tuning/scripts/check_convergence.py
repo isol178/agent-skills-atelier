@@ -3,7 +3,7 @@
 Check whether iterations have converged per the SKILL.md criteria.
 
 Usage:
-    python check_convergence.py <iterations.json>
+    uv run --no-project check_convergence.py <iterations.json>
 
 Input format:
     {

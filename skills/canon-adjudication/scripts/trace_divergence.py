@@ -5,7 +5,7 @@ a comment, a function, a whole file, or a string) into one timeline, so you can
 see which side moved last, whether it moved alone, and which commits to read.
 
 Usage:
-    python trace_divergence.py [options] ANCHOR ANCHOR [ANCHOR ...]
+    uv run --no-project trace_divergence.py [options] ANCHOR ANCHOR [ANCHOR ...]
 
 Put the two conflicting claims first; witnesses (tests, callers) go after them.
 "Read first" is built from the first two anchors only.

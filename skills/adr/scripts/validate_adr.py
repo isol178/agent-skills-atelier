@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyyaml"]
+# ///
 """
 ADR ファイルのフォーマットと構造を検証する。
 
 使い方:
-    python scripts/validate_adr.py docs/decisions/0001-use-iam-db-auth.md
-    python scripts/validate_adr.py docs/decisions/        # ディレクトリ内の全 ADR を検証
-    python scripts/validate_adr.py --strict <path>         # warning も error として扱う
+    uv run scripts/validate_adr.py docs/decisions/0001-use-iam-db-auth.md
+    uv run scripts/validate_adr.py docs/decisions/        # ディレクトリ内の全 ADR を検証
+    uv run scripts/validate_adr.py --strict <path>         # warning も error として扱う
 
 終了コード:
-    0: 全件 pass
-    1: 1件以上 error
+    0: すべて合格
+    1: 1件以上の error があった
     2: --strict 指定時に warning があった
 
 検証項目:
     [Front Matter]
-    - YAML front matter の存在と構文妥当性
+    - YAML front matter の存在と構文の妥当性
     - 必須キー: status, date, decision-makers
     - status の値が許容セットに含まれる
     - date が ISO 8601 (YYYY-MM-DD) 形式
@@ -29,7 +33,7 @@ ADR ファイルのフォーマットと構造を検証する。
     - Consequences に "Bad, because" が最低1項目
     - Context and Problem Statement が空でない
 
-    [警告のみ(--strict で error 化)]
+    [警告のみ(--strict 指定時は error として扱う)]
     - Confirmation セクションが存在しない
     - 起票シグナルコメント(<!-- 起票シグナル: ... -->)が存在しない
     - More Information に Confidence の記載がない
@@ -44,7 +48,7 @@ try:
     import yaml
 except ImportError:
     print(
-        "Error: PyYAML が必要です。`pip install pyyaml` でインストールしてください。",
+        "Error: PyYAML が必要です。`uv run` で実行するか、`pip install pyyaml` でインストールしてください。",
         file=sys.stderr,
     )
     sys.exit(1)
@@ -232,7 +236,7 @@ def validate_quality_gates(body: str) -> list[Issue]:
 
     # Context and Problem Statement が実質的に空でない
     context = extract_section(body, "Context and Problem Statement")
-    # コメントとプレースホルダーを除いた実質コンテンツ
+    # コメントとプレースホルダーを除いた内容
     context_stripped = re.sub(r"<!--.*?-->", "", context, flags=re.DOTALL).strip()
     context_stripped = re.sub(r"\{[A-Z_0-9]+\}", "", context_stripped).strip()
     if not context_stripped:
@@ -311,7 +315,7 @@ def validate_file(path: Path) -> list[Issue]:
 
 
 def collect_targets(target: Path) -> list[Path]:
-    """対象パス(ファイル or ディレクトリ)から検証対象ファイルを収集する。"""
+    """対象パス(ファイルまたはディレクトリ)から検証対象ファイルを収集する。"""
     if target.is_file():
         return [target]
     if target.is_dir():

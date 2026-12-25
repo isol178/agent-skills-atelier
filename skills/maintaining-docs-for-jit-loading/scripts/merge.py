@@ -3,11 +3,11 @@
 merge.py - 分割されたMarkdown節ファイルを1つの文書に結合する
 
 使い方:
-    python scripts/merge.py <ディレクトリパス>
+    uv run --no-project scripts/merge.py <ディレクトリパス>
 
 例:
-    python scripts/merge.py docs/requirements/spec/
-    python scripts/merge.py docs/design/api_design/
+    uv run --no-project scripts/merge.py docs/requirements/spec/
+    uv run --no-project scripts/merge.py docs/design/api_design/
 
 引数:
     dir     split.py で生成された分割ディレクトリのパス
