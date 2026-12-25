@@ -60,9 +60,10 @@ remote が `dev.azure.com` でも `visualstudio.com` でもない場合は、社
 
 優先順位：
 
-1. **`az login` か `az devops login` でログイン済み**なら、そのログイン情報が使われる。環境変数 `AZURE_DEVOPS_EXT_PAT` を設定していても使われない
-2. **どちらでもログインしていなければ**、環境変数 `AZURE_DEVOPS_EXT_PAT` が使われる（CI/CD で一般的）
-3. どちらもなければ、ユーザーに PAT の設定方法を案内する：
+1. **`az login` でログイン済み**で、そのトークンで対象の organization に接続できれば、それが使われる。PAT があっても使われない。接続できなければ、次の PAT が使われる
+2. **環境変数 `AZURE_DEVOPS_EXT_PAT`** が設定されていれば、その PAT が使われる（CI/CD で一般的）。期限切れでも、次の保存済み PAT には切り替わらない
+3. **`az devops login` で保存した PAT** は、環境変数が設定されていないときに使われる
+4. どれもなければ、ユーザーに PAT の設定方法を案内する：
 
    ```bash
    # 一時的に

@@ -183,9 +183,12 @@ project 名のスペルミスか、URL の collection 名が間違っている�
 
 ### `Could not retrieve identity`
 
-Azure DevOps Services で `AZURE_DEVOPS_EXT_PAT` を設定したのに使われない場合は、`az login` や `az devops login` の認証情報が残っていないかを確認する。この環境変数が使われるのは、どちらでもログインしていないときである。PAT を直接登録する場合は、`az devops login` を使う：
+Azure DevOps Services で `AZURE_DEVOPS_EXT_PAT` を設定したのに使われない場合は、`az login` でログインしていないかを確認する。認証情報は、対象の organization に接続できる `az login` のトークン、環境変数 `AZURE_DEVOPS_EXT_PAT`、`az devops login` で保存した PAT の順に使われる。
+
+環境変数の PAT が古い場合は、新しい値に更新する。`az devops login` で PAT を保存して使う場合は、環境変数が優先されないように、先に解除する：
 
 ```bash
+unset AZURE_DEVOPS_EXT_PAT
 echo "<your-pat>" | az devops login --organization "https://dev.azure.com/<org-name>"
 ```
 
