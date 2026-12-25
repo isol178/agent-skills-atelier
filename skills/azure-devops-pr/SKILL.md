@@ -7,16 +7,16 @@ description: Azure DevOps の Pull Request を Azure CLI (az repos pr) と REST 
 
 Azure DevOps の Pull Request を CLI ベースで扱うためのスキル。GitHub の `gh pr` 相当の操作を、`az repos pr` と（CLI でカバーされない部分は）`az devops invoke` 経由の REST API で実現する。
 
-## このスキルが解く問題
+## このスキルが解決する問題
 
 `az repos pr` は PR の基本操作（create / list / show / update / reviewer / work-item / set-vote）をカバーするが、以下の重要な機能を**持たない**：
 
-- **PR コメント・スレッドの作成/取得/更新** → REST API 直叩きが必要（`az devops invoke`）
+- **PR コメント・スレッドの作成/取得/更新** → REST API の直接呼び出しが必要（`az devops invoke`）
 - **Azure DevOps Server 環境での全機能** → CLI 自体が非対応、REST API のみ
 
-このスキルはこの隙間を埋め、ユーザーが「PR にコメントしておいて」と言ったときに躊躇なく実行できるようにする。
+このスキルでは不足する機能を REST API で補い、「PR にコメントしておいて」のような依頼にも対応できるようにする。
 
-## まず最初にやること（毎回）
+## 毎回最初に行うこと
 
 ### 1. コンテキスト確認
 
@@ -25,14 +25,14 @@ Azure DevOps の Pull Request を CLI ベースで扱うためのスキル。Git
 | ユーザーの意図 | 読むファイル |
 |---|---|
 | PR を作りたい | `references/pr-create.md` |
-| PR を探す・一覧見たい・詳細知りたい | `references/pr-list-show.md` |
-| PR にコメント・スレッド追加したい | `references/pr-comment-thread.md` |
+| PR を探したい・一覧や詳細を見たい | `references/pr-list-show.md` |
+| PR にコメントやスレッドを追加したい | `references/pr-comment-thread.md` |
 | レビュアー追加・投票・Work Item 紐付け・タイトル更新など | `references/pr-misc.md` |
 | エラーが出た / Azure DevOps Server 環境 | `references/azure-devops-server.md` |
 
-複数該当する場合は、まず一番中心の用件のファイルから読む。後から必要になったら追加で読む。
+複数該当する場合は、主な用件のファイルから読む。後から必要になったら追加で読む。
 
-### 2. 環境前提を確認
+### 2. 環境の確認
 
 PR 操作を始める前に、以下を確認する：
 
@@ -41,14 +41,14 @@ PR 操作を始める前に、以下を確認する：
 az --version | head -5
 az extension show --name azure-devops 2>/dev/null | grep version || echo "azure-devops extension not installed"
 
-# ログイン状態（PAT 環境変数 or az login）
+# ログイン状態（PAT 環境変数または az login）
 echo "AZURE_DEVOPS_EXT_PAT is set: $([ -n "$AZURE_DEVOPS_EXT_PAT" ] && echo yes || echo no)"
 
 # 現在のリポジトリの remote（Azure DevOps かどうか判定）
 git remote -v 2>/dev/null | head -3
 ```
 
-拡張が入ってなければ：
+拡張が入っていなければ：
 
 ```bash
 az extension add --name azure-devops
@@ -72,11 +72,11 @@ remote が `dev.azure.com` でも `visualstudio.com` でも `*.azure.com`（社�
    az login
    ```
 
-   PAT のスコープは最低限「Code (Read & Write)」、コメント書く場合は「Code (Read, Write, & Manage)」が必要。
+   PAT のスコープは最低限「Code (Read & Write)」、コメントを書く場合は「Code (Read, Write, & Manage)」が必要。
 
 ### 4. organization / project / repository の解決
 
-`az repos pr` 系コマンドは、これら3つが必要。優先順位：
+`az repos pr` 系コマンドには、この3つが必要。優先順位：
 
 1. **コマンドライン引数で明示**された場合はそれを使う
 2. **`az devops configure -d` で設定済み**ならそれが使われる
@@ -109,15 +109,15 @@ az devops configure --defaults \
 
 ### ステップ B. コマンドを構築する
 
-references から該当パターンを参照しつつ、コマンドを組み立てる。実行前に **ユーザーに見せて確認**する習慣をつける。特に以下は明示すること：
+references から該当パターンを参照しつつ、コマンドを組み立てる。実行前に **ユーザーに見せて確認**する。特に以下は明示すること：
 
 - 作成する PR のタイトル・説明・ソース/ターゲットブランチ
-- コメントの内容と投稿先（ファイル位置 or 一般スレッド）
+- コメントの内容と投稿先（ファイル位置または一般スレッド）
 - レビュアー / Work Item / ラベルの変更内容
 
 ### ステップ C. 実行と結果整形
 
-実行したら、結果から PR の URL と ID をユーザーに返す。`--output json` で取って必要なフィールドを抜き出す：
+実行したら、結果から PR の URL と ID をユーザーに返す。`--output json` で取得し、必要なフィールドを抜き出す：
 
 ```bash
 # PR 作成の典型例（実行後にこういう情報を返す）
@@ -129,19 +129,19 @@ echo "URL: ${PR_URL}"
 
 ## このスキルのスコープ外
 
-以下は**やらない**（明示的に依頼されてもこのスキルからは外れる）：
+以下は**やらない**（明示的に依頼されても、このスキルでは扱わない）：
 
-- **git 操作**：ブランチ作成・コミット・プッシュ・rebase は人間がやる前提。スキルは「ローカル変更がプッシュ済み」を出発点にする。ただし、PR 作成時に「ソースブランチが remote に push されているか」だけは確認する（プッシュされていなければ「先に `git push -u origin <branch>` してください」と案内）。
-- **PR のマージ完了**：`az repos pr update --auto-complete true` での自動完了予約は OK だが、強制マージや、ポリシー違反でのマージ強行はしない。
+- **git 操作**：ブランチ作成・コミット・プッシュ・rebase は人間が行う前提とする。このスキルは、ローカルの変更がプッシュ済みの状態から始める。ただし、PR 作成時に「ソースブランチが remote に push されているか」だけは確認する（プッシュされていなければ「先に `git push -u origin <branch>` してください」と案内）。
+- **PR のマージ完了**：`az repos pr update --auto-complete true` での自動完了の予約はしてよいが、強制マージや、ポリシーに違反したマージはしない。
 - **ブランチポリシー作成**：`az repos policy` 系は別スキル。
 - **CI/CD パイプライン操作**：`az pipelines` 系は別スキル。
 
-## 安全側に倒すべきポイント
+## 安全のために守ること
 
-1. **PR の `abandon`（取り下げ）と完了（complete）は、必ずユーザーに最終確認を取ってから実行**する。これらは取り返しがつかない（abandon は復活可能だが、complete は不可）。
-2. **`--bypass-policy true` は、明示的に依頼された時だけ**使う。スキルが勝手にポリシー無視を提案しない。
+1. **PR の `abandon`（取り下げ）と完了（complete）は、必ずユーザーに最終確認を取ってから実行**する。complete は元に戻せない。abandon は後から reactivate できるが、影響があるため同様に確認する。
+2. **`--bypass-policy true` は、明示的に依頼された時だけ**使う。スキルからポリシーの無視を提案しない。
 3. **`--squash true` / `--delete-source-branch true` は、リポジトリの慣習を確認してから**使う。
-4. **PAT を会話に貼り付けるよう促さない**。ユーザーが PAT を貼ってきた場合も、コマンドに直書きせず環境変数経由を案内する。
+4. **PAT を会話に貼り付けるよう促さない**。ユーザーが PAT を貼ってきた場合も、コマンドに直接書かず、環境変数で渡す方法を案内する。
 
 ## ファイル構成
 
@@ -150,12 +150,12 @@ azure-devops-pr/
 ├── SKILL.md                       ← このファイル
 ├── references/
 │   ├── pr-create.md               ← PR 作成（ブランチ推定・オプション一覧・典型パターン）
-│   ├── pr-list-show.md            ← 検索・一覧・詳細・JMESPath クエリレシピ
-│   ├── pr-comment-thread.md       ← コメント/スレッド（az devops invoke で REST 叩く）
+│   ├── pr-list-show.md            ← 検索・一覧・詳細・JMESPath のクエリ例
+│   ├── pr-comment-thread.md       ← コメント/スレッド（az devops invoke で REST API を呼び出す）
 │   ├── pr-misc.md                 ← reviewer/vote/work-item/update など
 │   └── azure-devops-server.md     ← Server 環境のフォールバック・トラブルシュート
 └── scripts/
-    └── create_thread.sh           ← スレッド作成の薄いラッパー
+    └── create_thread.sh           ← スレッド作成用のラッパースクリプト
 ```
 
 references は**必要になったときに**読む。最初から全部読まない（コンテキスト節約のため）。

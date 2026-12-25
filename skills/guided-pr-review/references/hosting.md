@@ -3,12 +3,12 @@
 SKILL.md の各フェーズで必要になる操作を、サービスごとにまとめる。
 コマンドは例であり、実行前に `--help` や公式ドキュメントで手元のバージョンの書式を確かめる。
 
-## どのサービスでも揃える情報
+## どのサービスでも必要な情報
 
 | 用途 | 必要な情報 | 使うフェーズ |
 |------|-----------|-------------|
 | 差分の基準 | PR SHA（source の最新 commit）、target ブランチ名 | 1-1, 1-2 |
-| 差分の検算 | サービスが表示する変更ファイル数（取得できるサービスのみ。GitHub は `changedFiles`） | 1-2 |
+| 差分の確認 | サービスが表示する変更ファイル数（取得できるサービスのみ。GitHub は `changedFiles`） | 1-2 |
 | source を取れないとき | PR 用 ref の名前 | 1-2 |
 | 既出の判定 | 既存スレッド（本文、場所、解決状態、指摘者）、レビュー状況 | 1-4 |
 | 行コメントの投稿 | ファイルパス、PR SHA 側の行番号、（必要なら）PR SHA | 3-2 |
@@ -102,7 +102,7 @@ az devops invoke --area git --resource pullRequestThreadComments \
 
 - 投稿が成功すると、作成されたスレッド / コメントの JSON が返る。`id` が thread ID / comment ID
 - Windows では az CLI の前に `export PYTHONUTF8=1 PYTHONIOENCODING=utf-8` を付けないと、日本語が文字化けすることがある。一時ファイルは `/tmp` ではなく `$TEMP` かスクラッチパッドに置く
-- Windows の Git Bash では、`/` で始まる引数（`filePath` など）がパス変換で `C:/Program Files/Git/...` に化けることがある。`jq` の前に `MSYS_NO_PATHCONV=1` を付ける
+- Windows の Git Bash では、`/` で始まる引数（`filePath` など）が、パス変換によって `C:/Program Files/Git/...` に置き換わることがある。`jq` の前に `MSYS_NO_PATHCONV=1` を付ける
 
 ## GitLab（`glab`）
 

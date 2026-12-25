@@ -16,8 +16,8 @@
 
 サブコマンド:
   init      作業フォルダを作り、EXIF の向きを反映した元画像を保存して基本情報を表示
-  grid      座標グリッドを重ねる (全体 or --box の範囲)
-  crop      範囲を切り出して拡大 (常に元画像の画素から切るので画質が落ちない)
+  grid      座標グリッドを重ねる (全体または --box の範囲)
+  crop      範囲を切り出して拡大 (常に元画像の画素から切り出すので画質が落ちない)
   upscale   小さい範囲をぼやけを抑えて拡大 (既定は簡易方式、--method edsr で AI 超解像)
   tile      N x M のタイルに分割 (境界の取りこぼしを防ぐため重なりあり)
   adjust    回転 / 反転 / コントラスト / 明るさ / シャープ / 二値化 など
@@ -49,15 +49,15 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 Image.MAX_IMAGE_PIXELS = 300_000_000
 
 # 多くのモデルの画像入力は長辺 ~1568px / 約 1.15MP を超えると縮小される。
-# 出力をこの範囲に収めれば、作った画素がそのままモデルに届く。
+# 出力をこの範囲に収めれば、縮小されずにモデルに渡される。
 MAX_SIDE = 1568
 MAX_PIXELS = 1_150_000
 MIN_SIDE = 900          # 小さな切り出しはこの長辺まで拡大 (最大 MAX_UPSCALE 倍)
 MAX_UPSCALE = 4.0
 MAX_TILES_PER_SIDE = 16  # 誤指定で大量のファイルを作らないための上限 (16x16 = 256 枚)
 EDSR_URL = "https://github.com/Saafke/EDSR_Tensorflow/raw/master/models/EDSR_x4.pb"
-EDSR_MIN_BYTES = 30_000_000   # 約 38MB。途中で切れたダウンロードを弾く
-EDSR_MAX_PIXELS = 100_000     # これより大きい範囲は遅いので断る (約 316x316px)
+EDSR_MIN_BYTES = 30_000_000   # 約 38MB。ダウンロードが途中で切れたファイルを除外する
+EDSR_MAX_PIXELS = 100_000     # これより大きい範囲は処理に時間がかかるため受け付けない (約 316x316px)
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
@@ -414,7 +414,7 @@ def edsr_upscale(img: Image.Image) -> Image.Image:
         import numpy as np
         sr = cv2.dnn_superres.DnnSuperResImpl_create()
     except (ImportError, AttributeError):
-        die("EDSR には opencv-contrib-python が必要です (uv なら `uv run --with opencv-contrib-python ...`、それ以外は環境の流儀で追加)。"
+        die("EDSR には opencv-contrib-python が必要です (uv なら `uv run --with opencv-contrib-python ...`、それ以外は環境に合った方法で追加)。"
             "入れられない場合は --method simple を使ってください。")
     sr.readModel(str(edsr_model_path()))
     sr.setModel("edsr", 4)
@@ -499,7 +499,7 @@ def cmd_adjust(args):
         box = tuple(m["items"][args.source]["box"])
     if box:
         img = img.crop(require_size(img, box))
-    # 拡大は加工前に行う (二値化・シャープ化は拡大後の方が効く)
+    # 拡大は加工前に行う (二値化・シャープ化は拡大後の方が効果が高い)
     img, s = fit(img)
     ops = []
     if args.gray:
@@ -648,7 +648,7 @@ def main():
     p = sub.add_parser("crop", help="切り出して拡大")
     for k in ("left", "top", "right", "bottom"):
         p.add_argument(k, type=float)
-    p.add_argument("--source", default="original", help="adjust の出力から切るときだけ指定")
+    p.add_argument("--source", default="original", help="adjust の出力から切り出すときだけ指定")
     p.add_argument("--pad", type=float, default=0.0, help="範囲を各辺この割合だけ広げる (例 0.1)")
     p.add_argument("--px-of", help="座標を、この出力画像 (crop_1.png など) 上の画素位置として解釈する")
     p.set_defaults(func=cmd_crop)
@@ -676,7 +676,7 @@ def main():
     p.add_argument("--contrast", type=float, default=1.0)
     p.add_argument("--brightness", type=float, default=1.0)
     p.add_argument("--autocontrast", action="store_true")
-    p.add_argument("--equalize", action="store_true", help="ヒストグラム平坦化 (暗部の掘り起こし)")
+    p.add_argument("--equalize", action="store_true", help="ヒストグラム平坦化 (暗い部分を見やすくする)")
     p.add_argument("--sharpen", action="store_true")
     p.add_argument("--gray", action="store_true")
     p.add_argument("--invert", action="store_true")

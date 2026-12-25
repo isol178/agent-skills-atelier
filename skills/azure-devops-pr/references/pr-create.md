@@ -4,15 +4,15 @@
 
 ## 目次
 
-1. ブランチの推定戦略
+1. ブランチの推定方法
 2. 最小コマンドと典型パターン
-3. オプション全リスト
+3. 主要オプション一覧
 4. タイトル・説明の自動生成
 5. よくあるエラー
 
 ---
 
-## 1. ブランチの推定戦略
+## 1. ブランチの推定方法
 
 PR を作るには **ソースブランチ** と **ターゲットブランチ** が必要。以下の順序で推定する：
 
@@ -29,7 +29,7 @@ PR を作るには **ソースブランチ** と **ターゲットブランチ**
 
 1. ユーザーが明示していればそれを使う
 2. 省略した場合、`az repos pr create` はデフォルトブランチを自動で使う（`--target-branch` を渡さなければよい）。
-3. プロジェクトの慣習が分かる場合（例：`develop` への PR が常識のリポジトリ）はそれを使う
+3. プロジェクトの慣習が分かる場合（例：`develop` に PR を出す慣習のリポジトリ）はそれを使う
 
 ### ソースブランチが remote に push されているかの確認
 
@@ -40,7 +40,7 @@ BRANCH=$(git branch --show-current)
 git ls-remote --heads origin "$BRANCH" | grep -q "refs/heads/$BRANCH$" && echo "OK: pushed" || echo "NOT pushed yet"
 ```
 
-push されていなければ、ユーザーに「先に `git push -u origin $BRANCH` してください」と案内する。スキルからは git push しない。
+push されていなければ、ユーザーに「先に `git push -u origin $BRANCH` してください」と案内する。このスキルでは git push を実行しない。
 
 ---
 
@@ -54,7 +54,7 @@ az repos pr create \
   --description "<description>"
 ```
 
-これでカレントの git config から org/project/repo を検出し、現在のブランチをソース、デフォルトブランチをターゲットとして PR を作る。
+現在のリポジトリの git config から org/project/repo を検出し、現在のブランチをソース、デフォルトブランチをターゲットとして PR を作る。
 
 ### 典型パターン: レビュアーと Work Item を指定
 
@@ -82,18 +82,18 @@ EOF
 
 ### 典型パターン: ドラフト PR
 
-WIP の段階で投げる場合（通知も最小化される）：
+作業途中の段階で PR を作成する場合（通知も最小限になる）：
 
 ```bash
 az repos pr create \
   --title "WIP: パフォーマンス最適化の試験実装" \
-  --description "approach の方向性を相談したい段階。レビューはまだ不要。" \
+  --description "実装方針を相談したい段階。レビューはまだ不要。" \
   --draft true
 ```
 
 ### 典型パターン: auto-complete + squash + delete-source-branch
 
-CI と policy が通り次第マージ、squash で履歴クリーン、ブランチ自動削除：
+CI とポリシーの条件を満たしたら自動で squash マージし、ソースブランチを削除する場合：
 
 ```bash
 az repos pr create \
@@ -121,7 +121,7 @@ az repos pr create \
 
 ### JSON 出力からの値抽出
 
-スクリプト的に PR ID と URL を取りたい場合：
+スクリプトで PR ID と URL を取得する場合：
 
 ```bash
 RESULT=$(az repos pr create --title "..." --description "..." --output json)
@@ -132,7 +132,7 @@ echo "Created PR #${PR_ID}: ${PR_URL}"
 
 ---
 
-## 3. オプション全リスト
+## 3. 主要オプション一覧
 
 `az repos pr create` の主要オプション：
 
@@ -142,17 +142,17 @@ echo "Created PR #${PR_ID}: ${PR_URL}"
 | `--description` | PR 説明（Markdown 可、複数行は `--description "$(cat <<EOF...EOF)"` パターン） |
 | `--source-branch` | ソースブランチ名（例：`feature/login`、`refs/heads/` プレフィックス不要） |
 | `--target-branch` | ターゲットブランチ名（省略時はリポジトリのデフォルトブランチ） |
-| `--repository` | リポジトリ名 or ID |
-| `--project` | プロジェクト名 or ID |
+| `--repository` | リポジトリ名または ID |
+| `--project` | プロジェクト名または ID |
 | `--organization` | 組織 URL（`https://dev.azure.com/<org>`） |
 | `--draft` | `true` でドラフト PR |
-| `--auto-complete` | `true` でポリシー充足時に自動マージ予約 |
-| `--squash` | マージ方式を squash に |
+| `--auto-complete` | `true` で、ポリシーを満たした時点で自動マージするよう予約 |
+| `--squash` | マージ方式を squash にする |
 | `--delete-source-branch` | マージ後にソースブランチを自動削除 |
 | `--merge-commit-message` | マージコミットメッセージ（auto-complete と併用） |
-| `--bypass-policy` | `true` でブランチポリシー無視（要権限、原則使わない） |
+| `--bypass-policy` | `true` でブランチポリシーを無視（権限が必要。原則使わない） |
 | `--bypass-policy-reason` | bypass の理由（監査ログに残る） |
-| `--required-reviewers` | 必須レビュアー（スペース区切り、メール or 表示名） |
+| `--required-reviewers` | 必須レビュアー（スペース区切り、メールアドレスまたは表示名） |
 | `--optional-reviewers` | 任意レビュアー |
 | `--work-items` | 紐付ける Work Item ID（スペース区切り） |
 | `--transition-work-items` | `true` で関連 Work Item を次の状態に遷移 |
@@ -165,12 +165,12 @@ echo "Created PR #${PR_ID}: ${PR_URL}"
 
 ## 4. タイトル・説明の自動生成
 
-ユーザーがタイトルや説明を明示しなかった場合、以下の素材から生成案を作って**ユーザーに見せて確認**する：
+ユーザーがタイトルや説明を明示しなかった場合、以下の情報から案を作って**ユーザーに見せて確認**する：
 
-### タイトルの素材
+### タイトルに使う情報
 
 優先順位：
-1. ブランチ名から拾えるパターン（例：`feature/JIRA-1234-add-login` → `feat: add login (JIRA-1234)`）
+1. ブランチ名から分かる内容（例：`feature/JIRA-1234-add-login` → `feat: add login (JIRA-1234)`）
 2. 最後のコミットメッセージ：
    ```bash
    git log -1 --pretty=%s
@@ -180,7 +180,7 @@ echo "Created PR #${PR_ID}: ${PR_URL}"
    git log <target-branch>..HEAD --pretty=%s
    ```
 
-### 説明の素材
+### 説明に使う情報
 
 ```bash
 # ブランチ作成後の差分コミット一覧
@@ -190,7 +190,7 @@ git log <target-branch>..HEAD --pretty="- %s" --no-merges
 git diff <target-branch>..HEAD --stat
 ```
 
-これらから「変更概要」「変更ファイル」セクションを組み立てて、テンプレートに流し込む：
+これらから「変更概要」「変更ファイル」セクションを組み立てて、テンプレートに当てはめる：
 
 ```markdown
 ## 概要
@@ -200,7 +200,7 @@ git diff <target-branch>..HEAD --stat
 <コミットメッセージから箇条書き>
 
 ## 動作確認
-- [ ] <要確認項目>
+- [ ] <確認が必要な項目>
 ```
 
 生成案は**必ずユーザーに見せて承認をもらってから** `az repos pr create` を実行する。
@@ -226,8 +226,8 @@ az repos pr update --id <id> --title "..." --description "..."
 
 ### `TF401019: The Git repository ... is either disabled or not found`
 
-`--detect` が誤った repo を拾った可能性。`--organization` `--project` `--repository` を明示する。
+`--detect` が別の repo を検出した可能性がある。`--organization` `--project` `--repository` を明示する。
 
 ### `Azure DevOps CLI commands aren't supported for Azure DevOps Server`
 
-→ `references/azure-devops-server.md` 参照。REST API 直叩きにフォールバック。
+`references/azure-devops-server.md` を参照し、REST API を直接呼び出す。

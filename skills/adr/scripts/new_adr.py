@@ -51,10 +51,10 @@ def find_next_number(decisions_dir: Path) -> int:
 
 
 def slug_to_title(slug: str) -> str:
-    """slug から自然言語タイトルを生成(粗い変換)。
+    """slug からタイトルを生成する(単純な変換)。
 
     例: 'use-iam-db-auth' -> 'Use Iam Db Auth'
-    実用上はユーザーに --title で指定してもらうのが望ましい。
+    通常は --title で指定することが望ましい。
     """
     return " ".join(word.capitalize() for word in slug.split("-"))
 
@@ -110,7 +110,7 @@ def update_superseded_adr(decisions_dir: Path, old_number: int, new_number: int)
     content = target.read_text(encoding="utf-8")
     new_status = f'"superseded by {new_number:04d}"'
 
-    # front matter 内の status を置換（ダブルクォート・シングルクォート・クォートなし を許容）
+    # front matter 内の status を置換（ダブルクォート・シングルクォート・クォートなしを許容）
     new_content, n_replacements = re.subn(
         r'^status:\s*["\']?[^"\']*["\']?',
         f"status: {new_status}",
@@ -160,7 +160,7 @@ def main() -> int:
     # slug の妥当性チェック
     if not re.match(r"^[a-z0-9][a-z0-9-]*$", args.slug):
         print(
-            f"Error: slug は英小文字・数字・ハイフンのみで、先頭は英小文字または数字: {args.slug!r}",
+            f"Error: slug は英小文字・数字・ハイフンのみで、先頭は英小文字または数字にしてください: {args.slug!r}",
             file=sys.stderr,
         )
         return 1

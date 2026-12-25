@@ -2,7 +2,7 @@
 # create_thread.sh — PR にコメントスレッドを追加するラッパー
 #
 # Azure CLI に PR コメント・スレッドのコマンドが存在しないため、
-# az devops invoke 経由で REST API を叩く処理をラップする。
+# az devops invoke で REST API を呼び出す処理をまとめている。
 #
 # 使い方:
 #   # PR 全体への一般コメント
@@ -18,7 +18,7 @@
 #
 # 前提:
 #   - az cli + azure-devops 拡張がインストール済み
-#   - AZURE_DEVOPS_EXT_PAT 環境変数が設定済み or az login 済み
+#   - AZURE_DEVOPS_EXT_PAT 環境変数が設定済み、または az login 済み
 #   - jq がインストール済み
 #   - project と organization は az devops configure -d で設定済み（推奨）
 # ---
@@ -75,7 +75,7 @@ fi
 ORG_ARGS=()
 [ -n "$ORG" ] && ORG_ARGS=(--organization "$ORG")
 
-# project と repository が未指定なら PR 詳細から取る
+# project と repository が未指定なら PR 詳細から取得する
 if [ -z "$PROJECT" ] || [ -z "$REPO" ]; then
   echo "→ PR #$PR_ID から project と repositoryId を取得します..." >&2
   PROJECT_ARGS=()

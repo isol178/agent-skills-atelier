@@ -1,6 +1,6 @@
-# PR その他操作（reviewer / vote / work-item / update / abandon）
+# PR のその他の操作（reviewer / vote / work-item / update / abandon）
 
-PR 作成・コメント・検索以外の操作。`az repos pr` のサブコマンドでカバーされる。
+PR 作成・コメント・検索以外の操作。`az repos pr` のサブコマンドで実行できる。
 
 ## 目次
 
@@ -48,10 +48,10 @@ az repos pr reviewer remove --id $PR_ID --reviewers "alice@example.com"
 # 承認
 az repos pr set-vote --id $PR_ID --vote approve
 
-# 承認だが提案付き
+# 提案付きで承認
 az repos pr set-vote --id $PR_ID --vote approve-with-suggestions
 
-# 待機（後で見る）
+# 作成者の対応待ち
 az repos pr set-vote --id $PR_ID --vote wait-for-author
 
 # 拒否
@@ -63,7 +63,7 @@ az repos pr set-vote --id $PR_ID --vote reset
 
 `--vote` の値：`approve` / `approve-with-suggestions` / `reset` / `reject` / `wait-for-author`
 
-注意：reject や approve は重い決定。スキルは**ユーザーの最終承認を取ってから**実行する。
+注意：approve や reject はマージの可否に影響する。**ユーザーの最終承認を取ってから**実行する。
 
 ---
 
@@ -149,7 +149,7 @@ az repos pr update --id $PR_ID --status active
 az repos pr update --id $PR_ID --status completed
 ```
 
-**重要：complete は取り返しがつかない**。auto-complete を使うほうが安全（ポリシー満たしてから自動マージ）。手動 complete はユーザーが明示的に「マージ実行」と言った時だけ。
+**重要：complete は元に戻せない**。auto-complete を使う方が安全（ポリシーを満たしてから自動でマージされる）。手動での complete は、ユーザーがマージの実行を明示的に指示した場合だけ行う。
 
 ---
 
@@ -172,15 +172,15 @@ zzzz-zzzz      Comment requirements                False     Approved
 
 policy が失敗してマージできない場合、ここを見ると原因が分かる。
 
-### Build policy のキュー再実行
+### Build policy の再実行
 
-CI ビルドが失敗・キャンセル後、再実行したい場合：
+失敗またはキャンセルされた CI ビルドを再実行する場合：
 
 ```bash
 az repos pr policy queue --evaluation-id <evaluation-id>
 ```
 
-`evaluation-id` は `policy list` の出力から取る。
+`evaluation-id` は `policy list` の出力で確認する。
 
 ---
 
@@ -198,7 +198,7 @@ az repos pr checkout --id $PR_ID
 
 ## クイックリファレンス：よくある組み合わせ
 
-### 「PR #42 をレビューしてマージ可能なら auto-complete に」
+### 「PR #42 をレビューして、マージできるなら auto-complete にして」
 
 ```bash
 PR_ID=42
@@ -210,14 +210,14 @@ az repos pr policy list --id $PR_ID -o table
 # 2. 内容確認後、承認
 az repos pr set-vote --id $PR_ID --vote approve
 
-# 3. auto-complete 設定（ポリシー満たし次第マージ）
+# 3. auto-complete 設定（ポリシーを満たしたら自動でマージ）
 az repos pr update --id $PR_ID \
   --auto-complete true \
   --squash true \
   --delete-source-branch true
 ```
 
-### 「自分の PR にタイトル/説明追記してレビュアー追加」
+### 「自分の PR のタイトルと説明を更新して、レビュアーも追加して」
 
 ```bash
 PR_ID=42
@@ -229,8 +229,8 @@ az repos pr update --id $PR_ID \
 ...
 
 ## 動作確認
-- [x] ローカルテストパス
-- [ ] ステージング動作確認待ち
+- [x] ローカルでテストがパス
+- [ ] ステージングでの動作確認
 EOF
 )"
 
