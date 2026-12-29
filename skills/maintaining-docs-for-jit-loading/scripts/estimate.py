@@ -110,7 +110,7 @@ def check_quality(sections: list[dict]) -> list[tuple[str, str]]:
     tiny = sum(1 for n in line_counts if n < 10)
     if count > 0 and tiny / count >= 0.5:
         results.append(
-            ("[WARN]", f"節の{tiny}/{count}個が10行未満 → レベルを1段上げることを推奨")
+            ("[WARN]", f"節の{tiny}/{count}個が10行未満 → 1段粗いレベル（例: H3 → H2）を推奨")
         )
     else:
         results.append(("[OK]", f"10行未満の節: {tiny}/{count}個"))

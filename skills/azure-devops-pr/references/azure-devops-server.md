@@ -2,7 +2,7 @@
 
 ## Azure CLI は Server に非対応
 
-**Azure DevOps Server（オンプレ版 / TFS の後継）では、`az repos pr` 系コマンドの大半がサポートされない**。Microsoft 公式ドキュメントが明記している：
+**Azure DevOps Server（オンプレ版 / TFS の後継）では、`az repos pr` 系コマンドの大半がサポートされない**。Microsoft 公式ドキュメントに明記されている：
 
 > Azure DevOps CLI commands aren't supported for Azure DevOps Server.
 

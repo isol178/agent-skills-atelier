@@ -321,7 +321,7 @@ def cmd_init(args):
         k = max(1, round(1 / s))
         print(f"  目安: 等倍で見るには一辺が全体の 1/{k} 程度の範囲を crop する。")
     else:
-        print("  全体表示でも画素は落ちていない。細部は crop で拡大すると読みやすくなる。")
+        print("  全体表示でも画素は失われていない。細部は crop で拡大すると読みやすくなる。")
 
 
 def cmd_grid(args):
