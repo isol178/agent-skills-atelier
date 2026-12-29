@@ -7,7 +7,7 @@
 ADR ファイルのフォーマットと構造を検証する。
 
 使い方:
-    uv run scripts/validate_adr.py docs/decisions/0001-use-iam-db-auth.md
+    uv run scripts/validate_adr.py docs/decisions/20260115-use-iam-db-auth.md
     uv run scripts/validate_adr.py docs/decisions/        # ディレクトリ内の全 ADR を検証
     uv run scripts/validate_adr.py --strict <path>         # warning も error として扱う
 
@@ -24,7 +24,7 @@ ADR ファイルのフォーマットと構造を検証する。
     - date が ISO 8601 (YYYY-MM-DD) 形式
 
     [構造]
-    - "# NNNN. <タイトル>" 形式の H1 タイトル行
+    - "# <タイトル>" 形式の H1 タイトル行(旧形式 NNNN-<slug>.md では "# NNNN. <タイトル>")
     - 必須セクション: Context and Problem Statement / Decision Drivers /
                     Considered Options / Decision Outcome / Consequences
 
@@ -55,7 +55,10 @@ except ImportError:
 
 
 VALID_STATUSES = {"proposed", "accepted", "rejected", "deprecated"}
-SUPERSEDED_PATTERN = re.compile(r"^superseded by \d{4}$")
+# ADR の ID は YYYYMMDD-<slug>。連番を使っていた旧形式(NNNN または NNNN-<slug>)も受け付ける
+SUPERSEDED_PATTERN = re.compile(r"^superseded by (\d{8}-\S+|\d{4}(-\S+)?)$")
+ADR_FILENAME_PATTERN = re.compile(r"^(\d{8}|\d{4})-")
+LEGACY_FILENAME_PATTERN = re.compile(r"^\d{4}-")
 
 REQUIRED_SECTIONS = [
     "Context and Problem Statement",
@@ -129,7 +132,7 @@ def validate_front_matter(fm: dict) -> list[Issue]:
                 Issue(
                     "error",
                     f"status の値が不正: {status!r} "
-                    f"(許容値: {sorted(VALID_STATUSES)} または 'superseded by NNNN')",
+                    f"(許容値: {sorted(VALID_STATUSES)} または 'superseded by <ADR の ID>')",
                 )
             )
 
@@ -152,17 +155,19 @@ def validate_front_matter(fm: dict) -> list[Issue]:
     return issues
 
 
-def validate_structure(body: str) -> list[Issue]:
+def validate_structure(body: str, *, legacy: bool) -> list[Issue]:
     issues: list[Issue] = []
 
     # H1 タイトル行
-    title_match = re.search(r"^# (\d{4})\. (.+)$", body, re.MULTILINE)
+    title_pattern = r"^# \d{4}\. (.+)$" if legacy else r"^# (.+)$"
+    title_format = "# NNNN. <タイトル>" if legacy else "# <タイトル>"
+    title_match = re.search(title_pattern, body, re.MULTILINE)
     if not title_match:
         issues.append(
-            Issue("error", "H1 タイトル行 '# NNNN. <タイトル>' が見つからない")
+            Issue("error", f"H1 タイトル行 '{title_format}' が見つからない")
         )
     else:
-        title_text = title_match.group(2).strip()
+        title_text = title_match.group(1).strip()
         if not title_text or title_text.startswith("{"):
             issues.append(
                 Issue("error", f"タイトルが未記入またはプレースホルダーのまま: {title_text!r}")
@@ -308,7 +313,8 @@ def validate_file(path: Path) -> list[Issue]:
     if fm is not None:
         issues.extend(validate_front_matter(fm))
 
-    issues.extend(validate_structure(body))
+    legacy = LEGACY_FILENAME_PATTERN.match(path.name) is not None
+    issues.extend(validate_structure(body, legacy=legacy))
     issues.extend(validate_quality_gates(body))
 
     return issues
@@ -320,9 +326,8 @@ def collect_targets(target: Path) -> list[Path]:
         return [target]
     if target.is_dir():
         files = sorted(target.glob("*.md"))
-        # README.md などを除外したい場合のため、NNNN- で始まるものに限定
-        adr_pattern = re.compile(r"^\d{4}-")
-        return [f for f in files if adr_pattern.match(f.name)]
+        # README.md などを除外するため、ADR のファイル名に一致するものに限定
+        return [f for f in files if ADR_FILENAME_PATTERN.match(f.name)]
     return []
 
 
