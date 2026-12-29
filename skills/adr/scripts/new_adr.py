@@ -114,9 +114,9 @@ def update_superseded_adr(target: Path, new_id: str) -> Path | None:
     content = target.read_text(encoding="utf-8")
     new_status = f'"superseded by {new_id}"'
 
-    # front matter 内の status を置換（ダブルクォート・シングルクォート・クォートなしを許容）
+    # front matter 内の status 行を置換（引用符の有無を問わず、行全体を書き換える）
     new_content, n_replacements = re.subn(
-        r'^status:\s*["\']?[^"\']*["\']?',
+        r'^status:.*$',
         f"status: {new_status}",
         content,
         count=1,
