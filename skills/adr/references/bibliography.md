@@ -18,7 +18,7 @@
 
 ## 採用テンプレート
 
-- **MADR 4.0.0 (2024-09-17 リリース)**
+- **MADR 4.0.0** (2024-09-17 リリース)
   - URL: https://adr.github.io/madr/
   - 本スキルが採用するベース形式。Context and Problem Statement / Decision Drivers / Considered Options / Decision Outcome (Consequences + Confirmation) / Pros and Cons of the Options / More Information のセクション構成。
   - 4.0.0 の主な変更: Validation → Confirmation にリネームし Decision Outcome のサブ要素化、Deciders → Decision Maker(s)、bare/minimal テンプレートの導入。
