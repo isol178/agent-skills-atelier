@@ -24,7 +24,7 @@ ADR ファイルのフォーマットと構造を検証する。
     - date が ISO 8601 (YYYY-MM-DD) 形式
 
     [構造]
-    - "# <タイトル>" 形式の H1 タイトル行(旧形式 NNNN-<slug>.md では "# NNNN. <タイトル>")
+    - 本文の先頭に "# <タイトル>" 形式の H1 タイトル行(旧形式 NNNN-<slug>.md では "# NNNN. <タイトル>")
     - 必須セクション: Context and Problem Statement / Decision Drivers /
                     Considered Options / Decision Outcome / Consequences
 
@@ -159,12 +159,14 @@ def validate_structure(body: str, *, legacy: bool) -> list[Issue]:
     issues: list[Issue] = []
 
     # H1 タイトル行
-    title_pattern = r"^# \d{4}\. (.+)$" if legacy else r"^# (.+)$"
+    # 新形式は番号がなく、コードブロック内の "# コメント" と区別できないため、本文の先頭にあるものだけを認める
+    title_pattern = r"^# \d{4}\. (.+)$" if legacy else r"\A\s*^# (.+)$"
     title_format = "# NNNN. <タイトル>" if legacy else "# <タイトル>"
+    title_place = "" if legacy else "本文の先頭に"
     title_match = re.search(title_pattern, body, re.MULTILINE)
     if not title_match:
         issues.append(
-            Issue("error", f"H1 タイトル行 '{title_format}' が見つからない")
+            Issue("error", f"H1 タイトル行 '{title_format}' が{title_place}見つからない")
         )
     else:
         title_text = title_match.group(1).strip()
