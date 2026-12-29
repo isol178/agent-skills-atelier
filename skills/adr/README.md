@@ -34,7 +34,7 @@ adr/
 ├── assets/
 │   └── adr-template.md      # MADR 4.0.0 テンプレート本体(new_adr.py が読む)
 └── scripts/
-    ├── new_adr.py           # 採番とテンプレートの展開
+    ├── new_adr.py           # ID の決定とテンプレートの展開
     └── validate_adr.py      # フォーマット検証
 ```
 
@@ -64,16 +64,16 @@ uv run --no-project scripts/new_adr.py "use-iam-db-auth" \
 # 既存 ADR を覆す場合
 uv run --no-project scripts/new_adr.py "use-pgbouncer" \
   --title "Adopt PgBouncer for connection pooling" \
-  --supersedes 3
+  --supersedes 20260115-use-iam-db-auth
 ```
 
-`docs/decisions/NNNN-<slug>.md` に MADR 4.0.0 テンプレートが展開される。`--supersedes` 指定時は対象の旧 ADR の `status` も自動更新される。
+`docs/decisions/YYYYMMDD-<slug>.md` に MADR 4.0.0 テンプレートが展開される。`--supersedes` 指定時は対象の旧 ADR の `status` も自動更新される。
 
 ### 検証する
 
 ```bash
 # 単一ファイル
-uv run scripts/validate_adr.py docs/decisions/0001-use-iam-db-auth.md
+uv run scripts/validate_adr.py docs/decisions/20260115-use-iam-db-auth.md
 
 # ディレクトリ全体
 uv run scripts/validate_adr.py docs/decisions/
@@ -118,7 +118,7 @@ uv run --no-project scripts/new_adr.py <slug> --decisions-dir docs/adr
 
 ### テンプレートを編集する
 
-`assets/adr-template.md` を編集する。プレースホルダー(`{NUMBER}`, `{TITLE}` など)は `scripts/new_adr.py` の `render_template` 関数で置換される。新しいプレースホルダーを追加する場合は両方を更新する。
+`assets/adr-template.md` を編集する。プレースホルダー(`{TITLE}`, `{STATUS}` など)は `scripts/new_adr.py` の `render_template` 関数で置換される。新しいプレースホルダーを追加する場合は両方を更新する。
 
 ### 必須セクションを変える
 
@@ -155,6 +155,7 @@ jobs:
 
 - **判定軸を1つに絞った**: 「重要だから」「大きいから」のような複数の軸では運用時に判断がばらつくため、「why を復元できるか」だけで判断する
 - **MADR 4.0.0 を採用**: 2024-09 にリリースされた業界デファクト。Confirmation セクションで、決定が守られているかの検証方法を記録できる
+- **連番ではなく日付と slug を ID にした**: 連番は、並行するブランチで同じ番号が付いてもファイル名が異なるため、Git のコンフリクトにならず重複に気づけない。`YYYYMMDD-slug` なら調整なしで一意になり、同じ日に同じ slug で起票した場合だけ、マージ時のコンフリクトとして検出できる。連番で作成済みの ADR は改名せず、検証と supersede の対象として引き続き扱う
 - **自発起票には必ずユーザー確認**: エージェントが確認なしに ADR を増やすと、重要な記録が埋もれる。検出はエージェントが自分で行い、起票はユーザーの確認後に行う
 - **自動でチェックできるものはスクリプト化**: 対象は構造・必須セクション・最低項目数。文体・出所の妥当性・実効性は人間が判断する
 - **references/ への分離**: SKILL.md を500行未満に保ち、詳細はエージェントが必要なときだけ読む(Progressive Disclosure)

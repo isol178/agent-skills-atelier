@@ -6,7 +6,7 @@ consulted: []
 informed: []
 ---
 
-# {NUMBER}. {TITLE}
+# {TITLE}
 
 <!-- 起票シグナル: {SIGNALS} -->
 

@@ -12,12 +12,12 @@ ADR 各セクションの書き方と、機械的にチェックできない品�
 
 ```yaml
 ---
-status: "accepted"           # proposed | accepted | rejected | deprecated | superseded by NNNN
+status: "accepted"           # proposed | accepted | rejected | deprecated | superseded by <ADR の ID>
 date: YYYY-MM-DD
 decision-makers: [Agent Name (via Claude Code), ...]
 consulted: []                # 任意: 意見を仰いだ専門家など
 informed: []                 # 任意: 結果を共有すべき関係者
-supersedes: NNNN             # 任意: 覆した既存 ADR の番号
+supersedes: "<ADR の ID>"    # 任意: 覆した既存 ADR の ID(拡張子を除いたファイル名)
 ---
 ```
 
@@ -26,7 +26,7 @@ supersedes: NNNN             # 任意: 覆した既存 ADR の番号
 ### タイトル行
 
 ```markdown
-# NNNN. <短いタイトル: 解決した問題と選んだ解決策を表す現在形>
+# <短いタイトル: 解決した問題と選んだ解決策を表す現在形>
 ```
 
 タイトルには **現在形の動詞** を含めることを推奨。例: "Use IAM authentication for DB access" / "Adopt async connection pattern" / "Separate Firebase credentials from env vars"。

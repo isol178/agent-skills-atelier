@@ -5,7 +5,7 @@ description: コードを読むだけでは "なぜそうなっているか" を
 
 # ADR (Architecture Decision Record) 起票
 
-将来の開発者(6ヶ月後の自分を含む)が **コード・設定・コミットメッセージだけを読んでも why を復元できない判断** を `docs/decisions/NNNN-slug.md` に記録する。
+将来の開発者(6ヶ月後の自分を含む)が **コード・設定・コミットメッセージだけを読んでも why を復元できない判断** を `docs/decisions/YYYYMMDD-slug.md` に記録する。
 
 ADR の目的は文書を作ることではなく、**判断の理由(why)を残すこと** である。コードから明らかに読み取れる決定は記録しない。記録すると、重要な ADR が埋もれる。本スキルは [MADR 4.0.0](https://adr.github.io/madr/) を採用し、Y-statement (Zdun et al.) の考え方を取り入れている。
 
@@ -47,7 +47,7 @@ ADR を書くべきかは、次の1つの問いで判断する:
 「DB 接続を IAM 認証に変更しました。これは S1 (自然なデフォルトの放棄) と
  S2 (非自明な技術制約: パスワード認証では Lambda 環境で接続プールが正しく動作しない) に
  該当します。半年後にこの判断の why が失われると、運用中に "シンプル化" の名目で
- パスワード認証に戻されるリスクがあります。ADR-NNNN として起票してよいですか?」
+ パスワード認証に戻されるリスクがあります。ADR として起票してよいですか?」
 ```
 
 ## 起票手順
@@ -74,7 +74,7 @@ ADR を書くべきかは、次の1つの問いで判断する:
 
 ### 3. 新規 ADR の作成
 
-採番とテンプレートの展開はスクリプトで自動化する。**プロジェクトルートを作業ディレクトリ**にして実行する（`docs/decisions/` はここに作成される）。スクリプトは本スキルに付属しており、`SKILL.md` があるディレクトリ（例: `.claude/skills/adr`）を `<skill-dir>` として絶対パスで実行する:
+ID の決定とテンプレートの展開はスクリプトで自動化する。**プロジェクトルートを作業ディレクトリ**にして実行する（`docs/decisions/` はここに作成される）。スクリプトは本スキルに付属しており、`SKILL.md` があるディレクトリ（例: `.claude/skills/adr`）を `<skill-dir>` として絶対パスで実行する:
 
 ```bash
 uv run --no-project <skill-dir>/scripts/new_adr.py "use-iam-db-auth" \
@@ -92,9 +92,11 @@ uv run --no-project <skill-dir>/scripts/new_adr.py "use-iam-db-auth" \
 | `--decision-makers` | `"Agent (via Claude Code)"` | 判断者（ユーザー名が分かれば追記する） |
 | `--decisions-dir` | `docs/decisions` | ADR の格納先（デフォルトで十分） |
 | `--status` | `accepted` | `proposed` / `rejected` / `deprecated` も指定可 |
-| `--supersedes` | なし | 既存 ADR を上書きする場合の旧 ADR 番号（整数） |
+| `--supersedes` | なし | 既存 ADR を覆す場合の旧 ADR の ID（例: `20260115-use-iam-db-auth`）。旧形式の番号（例: `3`）も指定可 |
 
-スクリプトは次の番号(`NNNN`)を特定し、`docs/decisions/NNNN-use-iam-db-auth.md` に MADR 4.0.0 テンプレート(`assets/adr-template.md`)を展開する。
+スクリプトは `docs/decisions/YYYYMMDD-use-iam-db-auth.md`（`YYYYMMDD` は実行日）に MADR 4.0.0 テンプレート(`assets/adr-template.md`)を展開する。
+
+**ADR の ID** は、拡張子を除いたファイル名（`YYYYMMDD-slug`）とする。他の文書やコードから参照するときも、この ID を省略せずに書く。連番は、並行するブランチで同じ番号が付くため使わない。既存の ADR が連番（`NNNN-slug.md`）でも、新しい ADR は日付の形式で作成し、既存のファイルは改名しない。
 
 テンプレート各セクションの記述ガイドは `references/madr-template.md` を参照する。
 
@@ -102,15 +104,15 @@ uv run --no-project <skill-dir>/scripts/new_adr.py "use-iam-db-auth" \
 
 新しい判断が既存 ADR を覆す場合:
 
-1. **新 ADR**: front matter に `supersedes: NNNN` を追加し、`More Information` で経緯を説明
-2. **旧 ADR**: front matter の `status` を `superseded by NNNN` に書き換える。**本文は immutability 原則(記録済みの内容を変更しない)に従い、書き換えない**(当時の経緯を残すため)
+1. **新 ADR**: front matter に `supersedes: "<旧 ADR の ID>"` を追加し、`More Information` で経緯を説明
+2. **旧 ADR**: front matter の `status` を `superseded by <新 ADR の ID>` に書き換える。**本文は immutability 原則(記録済みの内容を変更しない)に従い、書き換えない**(当時の経緯を残すため)
 
 ### 5. 品質ゲート
 
 提出前に検証スクリプトを実行する（プロジェクトルートから実行）:
 
 ```bash
-uv run <skill-dir>/scripts/validate_adr.py docs/decisions/NNNN-use-iam-db-auth.md
+uv run <skill-dir>/scripts/validate_adr.py docs/decisions/YYYYMMDD-use-iam-db-auth.md
 ```
 
 このスクリプトは以下を機械的にチェックする:
@@ -128,7 +130,7 @@ uv run <skill-dir>/scripts/validate_adr.py docs/decisions/NNNN-use-iam-db-auth.m
 - Confirmation セクション
 - More Information に Confidence の記載
 
-warning が残っている場合は、該当箇所を追記する。`uv run <skill-dir>/scripts/validate_adr.py --strict docs/decisions/NNNN-use-iam-db-auth.md` でエラーが出ないことを品質の目安とする。
+warning が残っている場合は、該当箇所を追記する。`uv run <skill-dir>/scripts/validate_adr.py --strict docs/decisions/YYYYMMDD-use-iam-db-auth.md` でエラーが出ないことを品質の目安とする。
 
 機械的にチェックできない品質基準(出所の妥当性、Confirmation の実効性、inverted pyramid 文体)は人間/エージェントの目視確認による。チェックリストは `references/madr-template.md` の末尾にある。
 
@@ -139,7 +141,7 @@ warning が残っている場合は、該当箇所を追記する。`uv run <ski
 ## 禁止事項
 
 - 既存 ADR を **削除または変更** すること。変更してよいのは status だけとする(immutability 原則)
-- ADR 番号を重複させること
+- 新しい ADR に連番を付けること、既存 ADR を改名すること
 - Context や代替案を省略すること
 - 制約の出所を「なんとなく」「経験上」で済ませること
 - 1つの ADR に複数の独立した決定を書くこと(複数フェーズの判断は分割する)
@@ -151,5 +153,5 @@ warning が残っている場合は、該当箇所を追記する。`uv run <ski
 - `references/antipatterns.md` — 「ADR ではないもの」の代表例と理由
 - `references/bibliography.md` — 出典・参考文献(Nygard, Zdun, Fowler, AWS, Azure 他)
 - `assets/adr-template.md` — MADR 4.0.0 テンプレート本体(`new_adr.py` が読む)
-- `scripts/new_adr.py` — 採番とテンプレートの展開
+- `scripts/new_adr.py` — ID の決定とテンプレートの展開
 - `scripts/validate_adr.py` — フォーマット検証

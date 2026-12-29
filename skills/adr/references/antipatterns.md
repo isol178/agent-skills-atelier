@@ -92,7 +92,7 @@
 
 **問題点**: ADR は、その時点での判断の記録である。後から書き換えると、当時の考えが分からなくなる。新しい情報や判断は新しい ADR (supersede) として残すべき。
 
-**対処**: 既存 ADR は `status` のみ変更可能(`accepted` → `deprecated` や `superseded by NNNN`)。本文の更新が必要な場合は新しい ADR を作成して supersede する。
+**対処**: 既存 ADR は `status` のみ変更可能(`accepted` → `deprecated` や `superseded by <新 ADR の ID>`)。本文の更新が必要な場合は新しい ADR を作成して supersede する。
 
 ---
 

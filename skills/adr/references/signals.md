@@ -103,8 +103,8 @@ ADR を起票すべきかの判断において、`SKILL.md` の判定軸(コー�
 ### 取り扱い
 
 - 旧 ADR は **本文を書き換えず、当時の記録として残す**(immutability 原則)
-- 旧 ADR の `status` のみ `superseded by NNNN` に書き換える
-- 新 ADR の `supersedes: NNNN` で関係を明示
+- 旧 ADR の `status` のみ `superseded by <新 ADR の ID>` に書き換える
+- 新 ADR の `supersedes: "<旧 ADR の ID>"` で関係を明示
 - `More Information` セクションでなぜ覆したかを説明
 
 ### 失敗シナリオ
